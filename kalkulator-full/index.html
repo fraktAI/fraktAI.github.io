@@ -10,8 +10,7 @@
    false = działa kalkulator */
 const MAINTENANCE = false;
 const MAINT_TITLE = "Strona chwilowo niedostępna";
-const MAINT_TEXT  = "Zapraszamy wkrótce!"; /*Pracujemy nad nowościami i ulepszeniami.*/ 
-const MAINT_GAME  = false;   /* true = na stronie przerwy jest mini-gra „Łap złotówki”, false = bez gry */
+const MAINT_TEXT  = "Pracujemy nad nowościami i ulepszeniami. Zapraszamy wkrótce!";
 /* ================================================= */
 if(MAINTENANCE) document.documentElement.classList.add("maint");
 </script>
@@ -78,6 +77,15 @@ summary{cursor:pointer;font-weight:600;color:var(--acc)}
 .st{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px;margin-top:12px}
 .sec{grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--acc);font-weight:700;margin-top:10px}
 #prName{display:none}
+.bar-os{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar-os input{max-width:320px;flex:1 1 220px}
+#osStatus{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+#osList{list-style:none;margin:12px 0 0;padding:0;max-height:320px;overflow:auto}
+#osList li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:var(--card2)}
+#osList li.on{background:var(--soft);border-color:var(--acc)}
+#osList .nm{flex:1 1 180px;font-weight:600;overflow-wrap:anywhere}
+#osList .nm small{display:block;font-weight:400;color:var(--muted)}
+#osList li.empty{display:block;color:var(--muted);border-style:dashed}
 .coffee{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--soft);border-color:var(--bigb)}
 .coffee[hidden]{display:none}
 a.btn{font:inherit;font-weight:600;border-radius:9px;padding:9px 18px;text-decoration:none;border:1px solid var(--line);display:inline-block;white-space:nowrap}
@@ -106,7 +114,6 @@ table{font-size:10px}th,td{padding:4px 6px}th{font-size:8.5px}
 .tw{overflow:visible}.tw table{min-width:0}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #prName:not(:empty){display:block;font-size:13px;font-weight:700;margin:6px 0 0;padding:0 2px}
-.nameF{display:none!important}
 html.simple #secUst,html.simple .chk,html.simple .f:has(.dis),html.simple .msg:empty{display:none!important}
 html.simple .work .top{margin-bottom:4px}}
 #maint{display:none}
@@ -125,14 +132,6 @@ html[data-theme=dark].maint body{background:linear-gradient(135deg,#000,#1a0505 
 @keyframes mv{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
 @media(prefers-reduced-motion:reduce){#maint .bar i{animation:none;width:100%}}
 #maint .mt{margin-top:22px;font-size:13px;color:var(--muted)}
-#maint .gbtn{margin-top:24px;background:var(--acc);border-color:var(--acc);color:#fff;padding:10px 20px;font-weight:600;border-radius:11px}
-#maint .gbtn:hover{background:var(--acc);filter:brightness(1.1)}
-#gWrap{margin:22px auto 0;max-width:340px}
-#gWrap .ghud{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin-bottom:6px}
-#gWrap .ghud b{color:var(--ink)}
-#gLives{color:var(--bad);letter-spacing:2px;font-size:15px}
-#gc{width:100%;height:auto;aspect-ratio:320/360;border:1px solid var(--line);border-radius:14px;background:var(--soft);touch-action:none;cursor:ew-resize;display:block}
-#gWrap .ghint{font-size:12px;color:var(--muted);margin-top:6px}
 @media print{html.maint #maint{min-height:0}}
 </style>
 </head>
@@ -143,14 +142,6 @@ html[data-theme=dark].maint body{background:linear-gradient(135deg,#000,#1a0505 
     <h1 id="maintTitle"></h1>
     <p id="maintText"></p>
     <div class="bar"><i></i></div>
-    <div id="gameBox" hidden>
-      <button id="gPlay" class="gbtn" type="button">🎮 Zagraj, zanim wrócimy</button>
-      <div id="gWrap" hidden>
-        <div class="ghud"><span>Wynik: <b id="gScore">0</b></span><span id="gLives"></span><span>Rekord: <b id="gBest">0</b></span></div>
-        <canvas id="gc" width="320" height="360" aria-label="Mini-gra: łap złotówki"></canvas>
-        <div class="ghint">Przesuwaj myszką lub palcem albo strzałkami ← →. Łap złotówki, unikaj PIT-ów.</div>
-      </div>
-    </div>
     <div class="mt">Kalkulator zmiany formy współpracy</div>
   </div>
 </div>
@@ -163,10 +154,20 @@ html[data-theme=dark].maint body{background:linear-gradient(135deg,#000,#1a0505 
 <main>
   <div class="note no-print" style="margin-top:0"><b>Zastrzeżenie:</b> narzędzie do porównań i szacunków, nie porada podatkowa. Kwoty miesięczne w zł; wyniki liczone jak dla stałego miesiąca przez cały rok. Dane zapisują się tylko w tej przeglądarce.</div>
 
+  <section class="card no-print" id="secOsoby">
+    <h3>Zapisane osoby</h3>
+    <div class="bar-os">
+      <input class="in" type="text" id="osName" maxlength="80" placeholder="Imię i nazwisko" aria-label="Imię i nazwisko osoby do zapisania" autocomplete="off">
+      <button class="pri" id="bOsSave">Zapisz</button>
+      <button id="bOsNew">Nowa osoba</button>
+    </div>
+    <p id="osStatus" role="status"></p>
+    <ul id="osList"></ul>
+  </section>
+
   <section class="card" id="secUst">
     <h3>Twoje ustawienia podatkowe</h3>
     <div class="person">
-      <label class="nameF">Imię i nazwisko (opcjonalnie)<input class="in" type="text" id="inName" maxlength="80" autocomplete="name"></label>
       <label>Wiek do 26 lat (ulga dla młodych)<select class="in" data-p="mlody"></select></label>
       <label>Złożone PIT-2 (kwota zmniejszająca 3 600 zł)<select class="in" data-p="pit2"></select></label>
       <label>Podwyższone koszty uzyskania (dojazd)<select class="in" data-p="kupPodw"></select></label>
@@ -453,7 +454,7 @@ const nw=()=>({forma:"",kwota:null,rodzaj:"BRUTTO",ppk:"NIE",inny:"NIE",opod:"LI
 let P={imie:"",mlody:"NIE",pit2:"TAK",kupPodw:"NIE",obecne:[nw()],docel:[nw()],stawki:{}};
 function applyStawki(){ Object.assign(S.stawki,DEF,P.stawki||{}); }
 function load(){ try{ const o=JSON.parse(localStorage.getItem(KEY)||"null"); if(o){ P=Object.assign(P,o); if(!P.obecne.length)P.obecne=[nw()]; if(!P.docel.length)P.docel=[nw()]; } }catch(e){} applyStawki(); }
-function save(){ try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} renderOsoby(); }
 const $=s=>document.querySelector(s);
 const opts=(l,v,blank)=>(blank?`<option value=""></option>`:"")+l.map(([k,t])=>`<option value="${k}"${String(k)===String(v)?" selected":""}>${esc(t)}</option>`).join("");
 
@@ -569,6 +570,69 @@ function renderStawki(){
     h+=`<label class="f" title="${esc(i.n||"")}">${esc(i.l)} <small>(${esc(i.u)})</small>${inp}</label>`; }); });
   $("#stawki").innerHTML=h;
 }
+/* ---------- zapisane osoby ---------- */
+/* Osobny klucz: „Wyczyść” nie usuwa listy. Stawki są wspólne dla wszystkich osób. */
+const OKEY="kalk1_osoby_v1";
+function readOsoby(){ try{ const a=JSON.parse(localStorage.getItem(OKEY)||"[]"); return Array.isArray(a)?a.filter(o=>o&&o.name&&o.data):[]; }catch(e){ return []; } }
+function writeOsoby(a){ try{ localStorage.setItem(OKEY,JSON.stringify(a)); return true; }catch(e){ alert("Nie udało się zapisać – przeglądarka blokuje local storage lub brakuje w nim miejsca."); return false; } }
+const sameName=(a,b)=>String(a||"").trim().toLocaleLowerCase("pl")===String(b||"").trim().toLocaleLowerCase("pl");
+const rowsCopy=rows=>{ const a=(Array.isArray(rows)?rows:[]).slice(0,MAXW).map(w=>Object.assign(nw(),w)); return a.length?a:[nw()]; };
+const daneOsoby=src=>({imie:String(src.imie||"").trim(),mlody:src.mlody||"NIE",pit2:src.pit2||"TAK",kupPodw:src.kupPodw||"NIE",obecne:rowsCopy(src.obecne),docel:rowsCopy(src.docel)});
+/* czy formularz zawiera zmiany, których nie ma na liście */
+function niezapisane(){
+  const now=daneOsoby(P), e=readOsoby().find(o=>sameName(o.name,P.aktywna));
+  const wzor=daneOsoby(e?e.data:{});
+  return JSON.stringify(now)!==JSON.stringify(wzor);
+}
+const porzucic=()=>!niezapisane()||confirm("Bieżące dane nie są zapisane na liście. Kontynuować i je utracić?");
+function renderOsoby(){
+  const list=readOsoby().sort((a,b)=>a.name.localeCompare(b.name,"pl"));
+  const akt=list.find(o=>sameName(o.name,P.aktywna));
+  $("#osList").innerHTML=list.length?list.map(o=>{
+    const d=new Date(o.saved), kiedy=isNaN(d)?"":"zapisano "+d.toLocaleString("pl-PL",{dateStyle:"short",timeStyle:"short"});
+    return `<li class="${o===akt?"on":""}"><span class="nm">${esc(o.name)}<small>${esc(kiedy)}</small></span><button data-oload="${esc(o.name)}">Wczytaj</button><button class="x" data-odel="${esc(o.name)}">Usuń</button></li>`;
+  }).join(""):`<li class="empty">Lista jest pusta. Wpisz imię i nazwisko, uzupełnij dane i kliknij „Zapisz”.</li>`;
+  $("#osStatus").textContent=akt?(niezapisane()?`${akt.name}: są niezapisane zmiany.`:`${akt.name}: zapisane.`):"";
+}
+function pokazDane(){ setName(); renderLists(); refresh(); save(); }
+function zapiszOsobe(){
+  const name=(P.imie||"").trim();
+  if(!name){ alert("Podaj imię i nazwisko, żeby zapisać osobę na liście."); $("#osName").focus(); return; }
+  const list=readOsoby(), i=list.findIndex(o=>sameName(o.name,name));
+  if(i>=0 && !sameName(name,P.aktywna) && !confirm(`„${list[i].name}” jest już na liście. Nadpisać?`)) return;
+  const wpis={name,saved:new Date().toISOString(),data:daneOsoby(P)};
+  if(i>=0) list[i]=wpis; else list.push(wpis);
+  if(!writeOsoby(list)) return;
+  P.imie=name; P.aktywna=name; setName(); save();
+}
+function wczytajOsobe(name){
+  const o=readOsoby().find(x=>sameName(x.name,name));
+  if(!o){ renderOsoby(); return; }
+  if(!porzucic()) return;
+  Object.assign(P,daneOsoby(o.data),{imie:o.name,aktywna:o.name});
+  pokazDane();
+}
+function usunOsobe(name){
+  if(!confirm(`Usunąć „${name}” z listy?`)) return;
+  if(!writeOsoby(readOsoby().filter(o=>!sameName(o.name,name)))) return;
+  if(sameName(P.aktywna,name)) P.aktywna="";
+  save();
+}
+function nowaOsoba(){
+  if(!porzucic()) return;
+  Object.assign(P,daneOsoby({}),{aktywna:""});
+  pokazDane(); $("#osName").focus();
+}
+document.addEventListener("click",e=>{
+  const t=e.target;
+  if(t.id==="bOsSave") zapiszOsobe();
+  else if(t.id==="bOsNew") nowaOsoba();
+  else if(t.dataset.oload!==undefined) wczytajOsobe(t.dataset.oload);
+  else if(t.dataset.odel!==undefined) usunOsobe(t.dataset.odel);
+});
+document.addEventListener("keydown",e=>{ if(e.target.id==="osName"&&e.key==="Enter") zapiszOsobe(); });
+window.addEventListener("storage",e=>{ if(e.key===OKEY) renderOsoby(); });
+
 /* ---------- zdarzenia ---------- */
 document.addEventListener("change",e=>{
   const t=e.target;
@@ -589,7 +653,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.add){ if(P[t.dataset.add].length<MAXW){ P[t.dataset.add].push(nw()); renderLists(); refresh(); save(); } }
   else if(t.dataset.del){ P[t.dataset.del].splice(+t.dataset.i,1); renderLists(); refresh(); save(); }
   else if(t.id==="bPrintS"){ document.documentElement.classList.add("simple"); window.print(); }
-  else if(t.id==="bClr"){ if(confirm("Wyczyścić wszystkie dane i stawki?")){ P={imie:"",mlody:"NIE",pit2:"TAK",kupPodw:"NIE",obecne:[nw()],docel:[nw()],stawki:{}}; applyStawki(); setName(); renderLists(); renderStawki(); refresh(); save(); } }
+  else if(t.id==="bClr"){ if(confirm("Wyczyścić bieżące dane i stawki? Lista zapisanych osób zostanie.")){ P={imie:"",mlody:"NIE",pit2:"TAK",kupPodw:"NIE",obecne:[nw()],docel:[nw()],stawki:{}}; applyStawki(); setName(); renderLists(); renderStawki(); refresh(); save(); } }
   else if(t.id==="bReset"){ if(confirm("Przywrócić domyślne stawki?")){ P.stawki={}; applyStawki(); renderStawki(); refresh(); save(); } }
   else if(t.id==="bEx"){ P.obecne=[Object.assign(nw(),{forma:"UOP",kwota:10000,rodzaj:"BRUTTO"})]; P.docel=[Object.assign(nw(),{forma:"B2B",kwota:12000,rodzaj:"NETTO",opod:"LINIOWY",zus:"DUZY"})]; renderLists(); refresh(); save(); }
 });
@@ -601,58 +665,12 @@ let prevTh=null;
 window.addEventListener("beforeprint",()=>{ prevTh=document.documentElement.dataset.theme; document.documentElement.dataset.theme="light"; });
 window.addEventListener("afterprint",()=>{ document.documentElement.classList.remove("simple"); if(prevTh) document.documentElement.dataset.theme=prevTh; });
 document.addEventListener("click",e=>{ if(e.target.id==="bTheme") setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"); });
-function setName(){ const n=(P.imie||"").trim(); const i=$("#inName"); if(i&&i.value!==(P.imie||"")) i.value=P.imie||""; $("#prName").textContent=n?"Imię i nazwisko: "+n:""; }
-document.addEventListener("input",e=>{ if(e.target.id==="inName"){ P.imie=e.target.value; setName(); save(); } });
+function setName(){ const n=(P.imie||"").trim(); const i=$("#osName"); if(i&&i.value!==(P.imie||"")) i.value=P.imie||""; $("#prName").textContent=n?"Imię i nazwisko: "+n:""; }
+document.addEventListener("input",e=>{ if(e.target.id==="osName"){ P.imie=e.target.value; setName(); save(); } });
 if(SHOW_COFFEE){ $("#coffee").hidden=false; $("#coffeeLink").href=COFFEE_URL; }
 if(SHOW_COPYRIGHT) $("#copyBlock").innerHTML=esc(COPYRIGHT_TEXT)+(COPYRIGHT_URL?' · <a href="'+esc(COPYRIGHT_URL)+'" target="_blank" rel="noopener">'+esc(COPYRIGHT_URL)+'</a>':"");
-function initGame(){
-  $("#gameBox").hidden=false;
-  const cv=$("#gc"), ctx=cv.getContext("2d"), W=320, H=360, PW=64, PH=14, PY=H-30, MAXL=3;
-  const dpr=Math.min(window.devicePixelRatio||1,2); cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
-  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  let best=0; try{ best=+localStorage.getItem("kalk1_best")||0; }catch(e){}
-  $("#gBest").textContent=best;
-  let st=null, raf=0; const keys={l:false,r:false};
-  const rr=(x,y,w,h,r)=>{ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); };
-  function hud(){ $("#gScore").textContent=st?st.score:0; $("#gLives").textContent=st?"♥".repeat(st.lives)+"♡".repeat(MAXL-st.lives):"♥♥♥"; }
-  function draw(){
-    ctx.clearRect(0,0,W,H);
-    ctx.fillStyle=css("--line"); ctx.fillRect(0,PY+PH+6,W,2);
-    if(!st) return;
-    ctx.textAlign="center"; ctx.textBaseline="middle";
-    st.items.forEach(it=>{
-      if(it.bad){ rr(it.x-15,it.y-10,30,20,5); ctx.fillStyle=css("--bad"); ctx.fill(); ctx.fillStyle="#fff"; ctx.font="bold 11px sans-serif"; ctx.fillText("PIT",it.x,it.y+1); }
-      else { ctx.beginPath(); ctx.arc(it.x,it.y,12,0,6.2832); ctx.fillStyle="#f5b301"; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle="#b7791f"; ctx.stroke(); ctx.fillStyle="#7a4b00"; ctx.font="bold 11px sans-serif"; ctx.fillText("zł",it.x,it.y+1); }
-    });
-    rr(st.x-PW/2,PY,PW,PH,6); ctx.fillStyle=css("--acc"); ctx.fill();
-    if(st.over){ ctx.fillStyle="rgba(0,0,0,.55)"; ctx.fillRect(0,0,W,H); ctx.fillStyle="#fff"; ctx.font="bold 24px sans-serif"; ctx.fillText("Koniec gry",W/2,H/2-16); ctx.font="15px sans-serif"; ctx.fillText("Wynik: "+st.score+(st.score>=best&&st.score>0?" – nowy rekord!":""),W/2,H/2+14); }
-  }
-  function loop(now){
-    const dt=Math.min(0.05,(now-st.last)/1000); st.last=now;
-    const mv=260*dt*((keys.r?1:0)-(keys.l?1:0)); if(mv) st.x=Math.max(PW/2,Math.min(W-PW/2,st.x+mv));
-    st.spawn-=dt;
-    if(st.spawn<=0){ st.spawn=Math.max(0.35,0.9-st.score*0.012); const bad=Math.random()<Math.min(0.4,0.22+st.score*0.004);
-      st.items.push({x:16+Math.random()*(W-32),y:-14,bad,v:Math.min(340,110+st.score*3)*(0.8+Math.random()*0.4)}); }
-    for(let i=st.items.length-1;i>=0;i--){ const it=st.items[i]; it.y+=it.v*dt;
-      const hit=it.y+12>=PY && it.y-12<=PY+PH && Math.abs(it.x-st.x)<PW/2+8;
-      if(hit){ st.items.splice(i,1); if(it.bad) st.lives--; else st.score++; hud(); }
-      else if(it.y>H+20) st.items.splice(i,1); }
-    if(st.lives<=0){ st.over=true; if(st.score>best){ best=st.score; $("#gBest").textContent=best; try{ localStorage.setItem("kalk1_best",best); }catch(e){} }
-      draw(); $("#gPlay").textContent="Zagraj ponownie"; $("#gPlay").hidden=false; return; }
-    draw(); raf=requestAnimationFrame(loop);
-  }
-  function start(){ cancelAnimationFrame(raf); st={x:W/2,items:[],score:0,lives:MAXL,spawn:0.4,over:false,last:performance.now()}; hud(); $("#gPlay").hidden=true; $("#gWrap").hidden=false; raf=requestAnimationFrame(loop); }
-  $("#gPlay").addEventListener("click",start);
-  const setX=e=>{ if(!st||st.over) return; const r=cv.getBoundingClientRect(); st.x=Math.max(PW/2,Math.min(W-PW/2,(e.clientX-r.left)*W/r.width)); };
-  cv.addEventListener("pointermove",setX); cv.addEventListener("pointerdown",setX);
-  document.addEventListener("keydown",e=>{ if(!st||st.over) return; const k=e.key;
-    if(k==="ArrowLeft"||k==="a"||k==="A"){ keys.l=true; e.preventDefault(); } else if(k==="ArrowRight"||k==="d"||k==="D"){ keys.r=true; e.preventDefault(); } });
-  document.addEventListener("keyup",e=>{ const k=e.key; if(k==="ArrowLeft"||k==="a"||k==="A") keys.l=false; else if(k==="ArrowRight"||k==="d"||k==="D") keys.r=false; });
-  document.addEventListener("visibilitychange",()=>{ if(!st||st.over) return; if(document.hidden) cancelAnimationFrame(raf); else { st.last=performance.now(); raf=requestAnimationFrame(loop); } });
-  hud(); draw();
-}
-if(MAINTENANCE){ $("#maintTitle").textContent=MAINT_TITLE; $("#maintText").textContent=MAINT_TEXT; document.title=MAINT_TITLE; if(MAINT_GAME) initGame(); }
-load(); renderLists(); renderStawki(); setName(); refresh();
+if(MAINTENANCE){ $("#maintTitle").textContent=MAINT_TITLE; $("#maintText").textContent=MAINT_TEXT; document.title=MAINT_TITLE; }
+load(); renderLists(); renderStawki(); setName(); refresh(); renderOsoby();
 </script>
 </body>
 </html>
