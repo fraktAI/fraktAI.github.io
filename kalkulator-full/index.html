@@ -160,6 +160,10 @@ html[data-theme=dark].maint body{background:linear-gradient(135deg,#000,#1a0505 
       <input class="in" type="text" id="osName" maxlength="80" placeholder="Imię i nazwisko" aria-label="Imię i nazwisko osoby do zapisania" autocomplete="off">
       <button class="pri" id="bOsSave">Zapisz</button>
       <button id="bOsNew">Nowa osoba</button>
+      <span style="flex:1"></span>
+      <button id="bOsExp" title="Zapisz kopię listy osób i stawek do pliku">Eksportuj do pliku</button>
+      <button id="bOsImp" title="Dodaj osoby z wcześniej wyeksportowanego pliku">Importuj z pliku</button>
+      <input type="file" id="osFile" accept=".json,application/json" hidden>
     </div>
     <p id="osStatus" role="status"></p>
     <ul id="osList"></ul>
@@ -623,9 +627,80 @@ function nowaOsoba(){
   Object.assign(P,daneOsoby({}),{aktywna:""});
   pokazDane(); $("#osName").focus();
 }
+/* ---------- eksport / import ---------- */
+const TYP_PLIKU="kalkulator-wspolpracy-osoby";
+function eksportuj(){
+  const osoby=readOsoby();
+  if(!osoby.length){ alert("Lista jest pusta – nie ma czego eksportować."); return; }
+  if(P.imie && niezapisane() && !confirm("Niezapisane zmiany w formularzu nie trafią do pliku. Eksportować mimo to?")) return;
+  const d=new Date(), dd=n=>String(n).padStart(2,"0");
+  const blob=new Blob([JSON.stringify({typ:TYP_PLIKU,wersja:1,utworzono:d.toISOString(),osoby,stawki:P.stawki||{}},null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=`kalkulator_osoby_${d.getFullYear()}-${dd(d.getMonth()+1)}-${dd(d.getDate())}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+/* z pliku przyjmujemy tylko znane pola o dozwolonych wartościach */
+const zListy=(v,lista,d)=>lista.some(x=>x[0]===v)?v:d;
+const liczba=v=>typeof v==="number"&&isFinite(v)?v:null;
+function czystyWiersz(w){
+  w=w||{}; const d=nw();
+  return {forma:zListy(w.forma,FORMY.concat([["BRAK"]]),""),kwota:liczba(w.kwota),rodzaj:zListy(w.rodzaj,RODZ,d.rodzaj),
+    ppk:zListy(w.ppk,TN,d.ppk),inny:zListy(w.inny,TN,d.inny),opod:zListy(w.opod,OPOD,d.opod),ryczalt:zListy(w.ryczalt,RYC,d.ryczalt),
+    zus:zListy(w.zus,ZUS,d.zus),chor:zListy(w.chor,TN,d.chor),koszty:liczba(w.koszty),wyr:w.wyr===true};
+}
+function czystaOsoba(o){
+  const name=o&&typeof o.name==="string"?o.name.trim().slice(0,80):"";
+  if(!name||!o.data||typeof o.data!=="object") return null;
+  const x=o.data, wiersze=r=>(Array.isArray(r)?r:[]).map(czystyWiersz);
+  return {name,saved:typeof o.saved==="string"?o.saved:new Date().toISOString(),
+    data:daneOsoby({imie:name,mlody:zListy(x.mlody,TN,"NIE"),pit2:zListy(x.pit2,TN,"TAK"),kupPodw:zListy(x.kupPodw,TN,"NIE"),obecne:wiersze(x.obecne),docel:wiersze(x.docel)})};
+}
+function czysteStawki(s){
+  const out={};
+  STAWKI.forEach(g=>g.items.forEach(i=>{
+    if(!s||!Object.prototype.hasOwnProperty.call(s,i.k)) return;
+    const v=s[i.k];
+    if(i.t==="sw"?(v==="TAK"||v==="NIE"):(v===null||liczba(v)!==null)) out[i.k]=v;
+  }));
+  return out;
+}
+const stawkiRozne=(a,b)=>Object.keys(DEF).some(k=>(k in a?a[k]:DEF[k])!==(k in b?b[k]:DEF[k]));
+function importuj(tekst){
+  let plik=null; try{ plik=JSON.parse(tekst.replace(/^\uFEFF/,"")); }catch(e){}
+  if(!plik||plik.typ!==TYP_PLIKU||!Array.isArray(plik.osoby)){ alert("To nie jest plik wyeksportowany z tego kalkulatora."); return; }
+  const nowe=[];
+  plik.osoby.map(czystaOsoba).filter(Boolean).forEach(o=>{ const i=nowe.findIndex(x=>sameName(x.name,o.name)); if(i>=0) nowe[i]=o; else nowe.push(o); });
+  if(!nowe.length){ alert("W pliku nie ma żadnych osób."); return; }
+  const list=readOsoby(), jest=o=>list.some(x=>sameName(x.name,o.name));
+  const dubl=nowe.filter(jest);
+  const nadpisz=dubl.length>0 && confirm(`Te osoby są już na liście (${dubl.length}):\n${dubl.slice(0,10).map(o=>o.name).join("\n")}${dubl.length>10?"\n…":""}\n\nOK – nadpisz danymi z pliku\nAnuluj – zostaw obecne, dodaj tylko nowe`);
+  const odswiezAkt=!!P.aktywna && !niezapisane();
+  let dodane=0, zmienione=0, aktZmieniona=null;
+  nowe.forEach(o=>{
+    const i=list.findIndex(x=>sameName(x.name,o.name));
+    if(i<0){ list.push(o); dodane++; }
+    else if(nadpisz){ list[i]=o; zmienione++; if(sameName(o.name,P.aktywna)) aktZmieniona=o; }
+  });
+  if(!writeOsoby(list)) return;
+  if(aktZmieniona&&odswiezAkt) Object.assign(P,daneOsoby(aktZmieniona.data),{imie:aktZmieniona.name,aktywna:aktZmieniona.name});
+  if(plik.stawki){
+    const st=czysteStawki(plik.stawki);
+    if(stawkiRozne(st,P.stawki||{}) && confirm("Stawki w pliku różnią się od obecnych. Wczytać stawki z pliku?")){ P.stawki=st; applyStawki(); renderStawki(); }
+  }
+  pokazDane();
+  alert(`Import zakończony. Dodane: ${dodane}, nadpisane: ${zmienione}, pominięte: ${nowe.length-dodane-zmienione}.`);
+}
+document.addEventListener("change",e=>{
+  if(e.target.id!=="osFile") return;
+  const f=e.target.files[0]; e.target.value="";
+  if(f) f.text().then(importuj).catch(()=>alert("Nie udało się odczytać pliku."));
+});
 document.addEventListener("click",e=>{
   const t=e.target;
-  if(t.id==="bOsSave") zapiszOsobe();
+  if(t.id==="bOsExp") eksportuj();
+  else if(t.id==="bOsImp") $("#osFile").click();
+  else if(t.id==="bOsSave") zapiszOsobe();
   else if(t.id==="bOsNew") nowaOsoba();
   else if(t.dataset.oload!==undefined) wczytajOsobe(t.dataset.oload);
   else if(t.dataset.odel!==undefined) usunOsobe(t.dataset.odel);
