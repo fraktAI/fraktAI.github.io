@@ -101,21 +101,23 @@ footer{text-align:center;color:#94a3b8;font-size:12px;padding:16px 24px 28px}
 #copyBlock{text-align:center;color:#94a3b8;font-size:12px;padding:12px 24px 0}#copyBlock:empty{display:none}#copyBlock a{color:inherit}
 @media print{@page{size:A4 portrait;margin:8mm}
 html,body{background:#fff;font-size:10.5px}
-header{padding:8px 12px;background:#312e81!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}header h1{font-size:15px}header p{font-size:10px}
+header{padding:6px 12px;background:#312e81!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}header h1{font-size:14px}header p{display:none}
 header button,.no-print,details,button,footer{display:none!important}
 #pdfRep{display:none!important}
 #copyBlock{display:none!important}
 #prDisc{display:block;margin:10px 2px 0;padding-top:6px;border-top:1px solid #ddd;color:#8a8f98;font-size:8px;line-height:1.35;text-align:justify;break-inside:avoid}
 #prDisc b{font-weight:600}
-main{padding:8px 0 0;max-width:none}
-.card{box-shadow:none;break-inside:avoid;padding:10px 12px;margin-bottom:8px;border-radius:8px}
-.cols{grid-template-columns:1fr 1fr!important;gap:8px}.person{flex-wrap:nowrap;gap:8px}.person label{min-width:0;flex:1}
+main{padding:6px 0 0;max-width:none}
+.card{box-shadow:none;break-inside:avoid;padding:8px 10px;margin-bottom:6px;border-radius:8px}
+.cols{grid-template-columns:1fr 1fr!important;gap:6px;align-items:start}.person{flex-wrap:nowrap;gap:8px}.person label{min-width:0;flex:1;font-size:9px;gap:2px}
+#secUst{padding:6px 10px}#secUst h3{margin:0 0 3px;font-size:10px}
 .cols .card{margin-bottom:8px}
-h2{font-size:13px;margin-bottom:6px}.lead{display:none}
-.work{padding:8px;margin-bottom:6px}.work .top{margin-bottom:6px}
-.grid{grid-template-columns:1fr 1fr;gap:6px}
-.f{font-size:9.5px}
-input.in,select.in{height:24px;padding:2px 6px;font-size:10.5px;box-shadow:none;border:1px solid #bbb;background:#fff;-webkit-appearance:none;appearance:none;background-image:none}
+h2{font-size:12px;margin:0 0 4px}.lead{display:none}
+.work{padding:5px 7px 6px;margin-bottom:5px;border-radius:6px}.work:last-child{margin-bottom:0}.work .top{margin-bottom:3px;font-size:10px}
+.grid{grid-template-columns:1.3fr 1fr 1fr;gap:3px 6px}
+.f:has([data-f=forma]){grid-column:span 2}
+.f{font-size:8.5px;line-height:1.15;gap:1px;justify-content:flex-end;min-width:0}
+input.in,select.in{height:21px;padding:1px 5px;font-size:10px;min-width:0;text-overflow:clip;box-shadow:none;border:1px solid #bbb;background:#fff;-webkit-appearance:none;appearance:none;background-image:none}
 .dis{background:#f1f3f6!important}
 .hero{grid-template-columns:1fr 1fr;gap:8px}
 .kpi{padding:8px 10px}.kpi .v{font-size:18px}.kpi .t{font-size:9.5px}.kpi .s{font-size:10px}
@@ -124,7 +126,7 @@ table{font-size:10px}th,td{padding:4px 6px}th{font-size:8.5px}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #prName:not(:empty){display:block;font-size:13px;font-weight:700;margin:6px 0 0;padding:0 2px}
 html.simple #secUst,html.simple .chk,html.simple .f:has(.dis),html.simple .msg:empty{display:none!important}
-html.simple .work .top{margin-bottom:4px}}
+html.simple .work .top{margin-bottom:3px}html.simple .f.emp{display:none!important}}
 #maint{display:none}
 html.maint header,html.maint main,html.maint footer,html.maint #copyBlock,html.maint #prName{display:none!important}
 html.maint #maint{display:flex}
@@ -142,9 +144,47 @@ html[data-theme=dark].maint body{background:linear-gradient(135deg,#000,#1a0505 
 @media(prefers-reduced-motion:reduce){#maint .bar i{animation:none;width:100%}}
 #maint .mt{margin-top:22px;font-size:13px;color:var(--muted)}
 @media print{html.maint #maint{min-height:0}}
+
+/* ===== Warstwa wizualna: GSAP + Lenis + efekty w stylu React Bits (tylko ekran) ===== */
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:hidden}
+#aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+#aurora i{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(90px);opacity:.28;will-change:transform}
+#aurora i:nth-child(1){background:var(--acc);left:-12vmax;top:-14vmax}
+#aurora i:nth-child(2){background:var(--acc2);right:-14vmax;top:18vh;opacity:.2}
+#aurora i:nth-child(3){background:#22d3ee;left:28vw;bottom:-22vmax;opacity:.14}
+header{position:sticky;top:0;z-index:50;transition:padding .35s ease,box-shadow .35s ease;box-shadow:0 10px 30px -18px rgba(30,27,75,.6)}
+header{padding:26px 32px 22px;gap:8px 10px}header>div:first-child{flex:1 1 320px;min-width:0}header h1{font-size:clamp(20px,2.4vw,28px);letter-spacing:-.025em;line-height:1.1}header button{padding:7px 12px;font-size:13px}
+header p{max-width:none;transition:opacity .25s ease,max-height .35s ease;max-height:60px;overflow:hidden}
+header.mini{padding:10px 24px}header.mini h1{font-size:17px}header.mini p{opacity:0;max-height:0;margin:0}
+.w{display:inline-block;will-change:transform,filter,opacity}
+#hdDelta{display:none;font-weight:700;font-size:13px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);white-space:nowrap}
+#hdDelta.on{display:inline-block}
+main{display:flex;flex-direction:column;gap:6px;padding-top:28px}
+.card{position:relative;transition:border-color .25s ease,box-shadow .25s ease}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(99,102,241,.13),transparent 65%)}
+.card:hover::before{opacity:1}.card:hover{border-color:var(--bigb)}
+#secUst h3,.cols h2,#result h2{display:flex;align-items:center;gap:10px}
+#secUst h3::before,.cols section:first-child h2::before,.cols section:last-child h2::before,#result h2::before{content:counter(st,decimal-leading-zero);counter-increment:st;font-size:11px;font-weight:700;color:#fff;background:var(--acc);border-radius:99px;padding:2px 8px;letter-spacing:.04em}
+main{counter-reset:st}
+.cols{position:relative;gap:46px}
+.cols::after{content:"→";position:absolute;left:50%;top:26px;transform:translateX(-50%);width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;box-shadow:0 6px 16px -4px rgba(79,70,229,.6);z-index:2}
+.cols .card{margin-bottom:0}
+@media(max-width:900px){.cols{gap:20px}.cols::after{display:none}}
+.work{transition:border-color .2s ease,transform .2s ease}.work:focus-within{border-color:var(--acc2)}
+.kpi{transition:transform .25s ease,box-shadow .25s ease}.kpi:hover{transform:translateY(-3px);box-shadow:0 14px 28px -16px rgba(30,27,75,.45)}
+.kpi .v{font-size:32px}
+@media(prefers-reduced-motion:reduce){#aurora i{display:none}}
+@media print{#aurora,#hdDelta,.cols::after,.card::before{display:none!important}
+header{position:static!important;padding:6px 12px!important;box-shadow:none!important}header h1{font-size:14px!important}header p{display:none!important}
+header.mini p{display:none!important}
+#secUst h3::before,.cols h2::before,#result h2::before{display:none}.cols{gap:6px!important}
+.card,.work,.kpi,header,.w{opacity:1!important;transform:none!important;filter:none!important}
+.kpi .v{font-size:18px!important}main{display:block!important}}
 </style>
 </head>
 <body>
+<div id="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="maint" role="status">
   <div class="mc">
     <div class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg></div>
@@ -157,6 +197,7 @@ html[data-theme=dark].maint body{background:linear-gradient(135deg,#000,#1a0505 
 <header>
   <div><h1>Kalkulator zmiany formy współpracy</h1><p>Porównaj „na rękę” i koszt pracodawcy – obecnie i po zmianie formy lub wynagrodzenia</p></div>
   <span class="sp"></span>
+  <span id="hdDelta" title="Zmiana „na rękę” / mies."></span>
   <button id="bTheme" title="Przełącz styl jasny/ciemny">Styl ciemny</button><button id="bEx">Wczytaj przykład</button><button id="bPdf" title="Pobierz wynik jako plik PDF (bez okna drukarki)">Pobierz PDF</button><button id="bPrintS" title="Wydruk bez ustawień podatkowych, pustych i nieaktywnych pól oraz opcji wyrównania">Drukuj</button><button id="bClr">Wyczyść</button>
 </header>
 <div id="prName"></div>
@@ -175,7 +216,7 @@ html[data-theme=dark].maint body{background:linear-gradient(135deg,#000,#1a0505 
       <input type="file" id="osFile" accept=".json,application/json" hidden>
     </div>
     <p id="osStatus" role="status"></p>
-    <ul id="osList"></ul>
+    <ul id="osList" data-lenis-prevent></ul>
   </section>
 
   <section class="card" id="secUst">
@@ -805,9 +846,10 @@ async function pobierzPdf(){
 }
 const DISCLAIMER="Zastrzeżenie: wydruk sporządzono za pomocą narzędzia do porównań i szacunków. Nie stanowi on porady prawnej, podatkowej ani finansowej, ani oferty ani zobowiązania do zawarcia umowy lub zmiany warunków współpracy. Kwoty zostały wyliczone na podstawie uproszczonych założeń (stały miesiąc przez cały rok, stawki i limity na 2026 r. wpisane w parametrach obliczeń) i mogą różnić się od rzeczywistych, m.in. ze względu na indywidualną sytuację podatkową i ubezpieczeniową, zmiany przepisów, sposób zaokrągleń i terminy rozliczeń. Przed podjęciem decyzji zalecamy weryfikację u księgowego, doradcy podatkowego lub w ZUS.";
 window.addEventListener("beforeprint",()=>{
+  if(document.documentElement.classList.contains("simple")) document.querySelectorAll(".work .f").forEach(l=>{ const el=l.querySelector("input,select"); if(el&&el.type!=="checkbox"&&!el.value) l.classList.add("emp"); });
   window._titleBak=document.title; document.title=nazwaPliku();
   $("#prDisc").innerHTML="<b>Wygenerowano: "+esc(new Date().toLocaleDateString("pl-PL",{day:"numeric",month:"numeric",year:"numeric"}))+".</b> "+esc(DISCLAIMER); prevTh=document.documentElement.dataset.theme; document.documentElement.dataset.theme="light"; });
-window.addEventListener("afterprint",()=>{ if(window._titleBak!==undefined) document.title=window._titleBak; document.documentElement.classList.remove("simple"); if(prevTh) document.documentElement.dataset.theme=prevTh; });
+window.addEventListener("afterprint",()=>{ document.querySelectorAll(".f.emp").forEach(l=>l.classList.remove("emp")); if(window._titleBak!==undefined) document.title=window._titleBak; document.documentElement.classList.remove("simple"); if(prevTh) document.documentElement.dataset.theme=prevTh; });
 document.addEventListener("click",e=>{ if(e.target.id==="bTheme") setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"); });
 function setName(){ const n=(P.imie||"").trim(); const i=$("#osName"); if(i&&i.value!==(P.imie||"")) i.value=P.imie||""; $("#prName").textContent=n?"Imię i nazwisko: "+n:""; }
 document.addEventListener("input",e=>{ if(e.target.id==="osName"){ P.imie=e.target.value; setName(); save(); } });
@@ -815,6 +857,75 @@ if(SHOW_COFFEE){ $("#coffee").hidden=false; $("#coffeeLink").href=COFFEE_URL; }
 if(SHOW_COPYRIGHT) $("#copyBlock").innerHTML=esc(COPYRIGHT_TEXT)+(COPYRIGHT_URL?' · <a href="'+esc(COPYRIGHT_URL)+'" target="_blank" rel="noopener">'+esc(COPYRIGHT_URL)+'</a>':"");
 if(MAINTENANCE){ $("#maintTitle").textContent=MAINT_TITLE; $("#maintText").textContent=MAINT_TEXT; document.title=MAINT_TITLE; }
 load(); renderLists(); renderStawki(); setName(); refresh(); renderOsoby();
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+<script>
+/* Warstwa animacji. Gdy biblioteki się nie załadują (offline), kalkulator działa bez efektów. */
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const G=window.gsap;
+
+/* SpotlightCard – poświata podąża za kursorem */
+document.addEventListener("pointermove",e=>{ const c=e.target.closest&&e.target.closest(".card"); if(!c)return; const r=c.getBoundingClientRect(); c.style.setProperty("--mx",(e.clientX-r.left)+"px"); c.style.setProperty("--my",(e.clientY-r.top)+"px"); },{passive:true});
+
+/* Kompaktowy nagłówek po przewinięciu */
+const hd=document.querySelector("header");
+const onScroll=y=>hd.classList.toggle("mini",y>60);
+addEventListener("scroll",()=>onScroll(scrollY),{passive:true}); onScroll(scrollY);
+
+/* Chip z bieżącą zmianą „na rękę” w nagłówku */
+const chip=$("#hdDelta");
+function updChip(){ const v=$("#result .kpi.big .v"); if(!v){chip.classList.remove("on");return;} chip.textContent="Na rękę / mies.: "+(v.dataset.final||v.textContent); chip.classList.add("on"); }
+
+/* CountUp – liczby w kafelkach wyniku */
+const prev=[];
+const parse=t=>{ const m=t.replace(/[\s\u00a0]/g,"").match(/^([+\u2212-]?)([\d.,]+)(.*)$/); if(!m)return null; return {n:parseFloat(m[2].replace(",","."))*(m[1]==="+"||m[1]===""?1:-1),plus:m[1]==="+",tail:m[3]}; };
+const show=(n,plus)=>(plus&&n>0.004?"+":"")+window.fmt(n,2);
+let tweens=[];
+function countUp(){
+  tweens.forEach(t=>t.kill()); tweens=[];
+  $$("#result .kpi .v").forEach((el,i)=>{
+    const p=parse(el.textContent); el.dataset.final=el.textContent; if(!p||!G||calm){prev[i]=p?p.n:0;return;}
+    const from=prev[i]===undefined?0:prev[i], o={v:from}; prev[i]=p.n;
+    if(Math.abs(from-p.n)<0.005)return;
+    tweens.push(G.to(o,{v:p.n,duration:.7,ease:"power3.out",onUpdate(){ el.textContent=show(o.v,p.plus)+" zł"; },onComplete(){ el.textContent=el.dataset.final; }}));
+  });
+  updChip();
+}
+new MutationObserver(countUp).observe($("#result"),{childList:true});
+countUp();
+/* przed drukiem – zawsze wartości końcowe */
+addEventListener("beforeprint",()=>{ tweens.forEach(t=>t.kill()); $$("#result .kpi .v").forEach(el=>{ if(el.dataset.final)el.textContent=el.dataset.final; }); });
+
+if(!G||calm)return;
+
+/* BlurText – tytuł wchodzi słowo po słowie */
+const h1=hd.querySelector("h1"); h1.innerHTML=h1.textContent.split(" ").map(w=>`<span class="w">${w}</span>`).join(" ");
+G.from(".w",{opacity:0,y:18,filter:"blur(10px)",duration:.8,ease:"power3.out",stagger:.09,clearProps:"all"});
+G.from("header p, header button, #hdDelta",{opacity:0,y:8,duration:.6,delay:.35,stagger:.05,clearProps:"all"});
+
+/* Aurora – powolny dryf plam światła */
+$$("#aurora i").forEach((el,i)=>G.to(el,{x:(i%2?-1:1)*90,y:(i===1?-1:1)*70,duration:14+i*3,ease:"sine.inOut",repeat:-1,yoyo:true}));
+
+/* Pojawianie się nowych kart współpracy */
+const rev=el=>G.from(el.querySelectorAll(".work"),{opacity:0,y:14,duration:.4,ease:"power2.out",stagger:.06,clearProps:"all"});
+["#listO","#listD"].forEach(sel=>{ const el=$(sel); rev(el); new MutationObserver(()=>rev(el)).observe(el,{childList:true}); });
+
+/* Płynne przewijanie (Lenis) + ScrollTrigger */
+if(window.Lenis&&window.ScrollTrigger){
+  G.registerPlugin(ScrollTrigger);
+  const lenis=new Lenis({lerp:.1,wheelMultiplier:1});
+  lenis.on("scroll",ScrollTrigger.update);
+  G.ticker.add(t=>lenis.raf(t*1000)); G.ticker.lagSmoothing(0);
+  addEventListener("beforeprint",()=>lenis.stop()); addEventListener("afterprint",()=>lenis.start());
+  $$("main > .card:not(.no-print)").forEach(c=>G.from(c,{opacity:0,y:36,duration:.8,ease:"power3.out",clearProps:"all",scrollTrigger:{trigger:c,start:"top 92%",once:true}}));
+}
+})();
 </script>
 </body>
 </html>
