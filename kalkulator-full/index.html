@@ -8,7 +8,7 @@
 /* ===== PRZEŁĄCZNIK: tryb przerwy technicznej =====
    true  = zamiast kalkulatora widać stronę „Strona chwilowo niedostępna – zapraszamy wkrótce”
    false = działa kalkulator */
-const MAINTENANCE = true;
+const MAINTENANCE = false;
 const MAINT_TITLE = "Strona chwilowo niedostępna";
 const MAINT_TEXT  = "Pracujemy nad nowościami i ulepszeniami. Zapraszamy wkrótce!";
 /* ================================================= */
@@ -92,12 +92,21 @@ a.btn{font:inherit;font-weight:600;border-radius:9px;padding:9px 18px;text-decor
 a.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 a.btn.pri:hover{filter:brightness(1.1)}
 footer{text-align:center;color:#94a3b8;font-size:12px;padding:16px 24px 28px}
+#prDisc{display:none}
+#pdfRep{position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#0f172a;padding:34px 38px;font-size:13px}
+#pdfRep .tw{overflow:visible}#pdfRep .tw table{min-width:0;font-size:12px}
+#pdfRep h1{font-size:20px;margin:0 0 2px}#pdfRep .meta{color:#64748b;font-size:12px;margin-bottom:14px}
+#pdfRep .ass{color:#475569;font-size:12px;margin:0 0 12px}
+#pdfRep .disc{margin-top:18px;padding-top:8px;border-top:1px solid #ddd;color:#8a8f98;font-size:9.5px;line-height:1.4;text-align:justify}
 #copyBlock{text-align:center;color:#94a3b8;font-size:12px;padding:12px 24px 0}#copyBlock:empty{display:none}#copyBlock a{color:inherit}
 @media print{@page{size:A4 portrait;margin:8mm}
 html,body{background:#fff;font-size:10.5px}
 header{padding:8px 12px;background:#312e81!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}header h1{font-size:15px}header p{font-size:10px}
 header button,.no-print,details,button,footer{display:none!important}
+#pdfRep{display:none!important}
 #copyBlock{display:none!important}
+#prDisc{display:block;margin:10px 2px 0;padding-top:6px;border-top:1px solid #ddd;color:#8a8f98;font-size:8px;line-height:1.35;text-align:justify;break-inside:avoid}
+#prDisc b{font-weight:600}
 main{padding:8px 0 0;max-width:none}
 .card{box-shadow:none;break-inside:avoid;padding:10px 12px;margin-bottom:8px;border-radius:8px}
 .cols{grid-template-columns:1fr 1fr!important;gap:8px}.person{flex-wrap:nowrap;gap:8px}.person label{min-width:0;flex:1}
@@ -148,7 +157,7 @@ html[data-theme=dark].maint body{background:linear-gradient(135deg,#000,#1a0505 
 <header>
   <div><h1>Kalkulator zmiany formy współpracy</h1><p>Porównaj „na rękę” i koszt pracodawcy – obecnie i po zmianie formy lub wynagrodzenia</p></div>
   <span class="sp"></span>
-  <button id="bTheme" title="Przełącz styl jasny/ciemny">Styl ciemny</button><button id="bEx">Wczytaj przykład</button><button id="bPrintS" title="Wydruk bez ustawień podatkowych, pustych i nieaktywnych pól oraz opcji wyrównania">Drukuj</button><button id="bClr">Wyczyść</button>
+  <button id="bTheme" title="Przełącz styl jasny/ciemny">Styl ciemny</button><button id="bEx">Wczytaj przykład</button><button id="bPdf" title="Pobierz wynik jako plik PDF (bez okna drukarki)">Pobierz PDF</button><button id="bPrintS" title="Wydruk bez ustawień podatkowych, pustych i nieaktywnych pól oraz opcji wyrównania">Drukuj</button><button id="bClr">Wyczyść</button>
 </header>
 <div id="prName"></div>
 <main>
@@ -198,6 +207,7 @@ html[data-theme=dark].maint body{background:linear-gradient(135deg,#000,#1a0505 
     </details>
   </section>
 </main>
+<div id="prDisc"></div>
 <div id="copyBlock"></div>
 <footer>Narzędzie do porównań i szacunków, nie porada podatkowa. Dane zapisują się tylko w tej przeglądarce.</footer>
 
@@ -406,7 +416,7 @@ function evalPerson(items, osoba, amt){
       else if(it.forma==="POW") baza=AC+AH-AE-(s.KUP_POW||0)*GF;
       else if(it.forma==="KM") baza=AC+AH-AE-(s.KUP_KM||0)*GF;
       else baza=(AC+AH-AE)*(1-s.KUP_Zlec);
-      AI=r0(Math.max(0,12*baza));
+      AI=12*r0(Math.max(0,baza)); /* podstawa zaokrąglana do pełnych zł miesięcznie */
     }
     const AN = dg ? 0 : r2(AD*s.Sp_emer*fl.U)+r2(AD*s.Sp_rent*fl.V)+r2(AC*s.Sp_wyp*fl.X)+r2(AC*s.Sp_FP*fl.Y)+r2(AC*s.Sp_FGSP*fl.Z);
     const AO = AC<=0 ? 0 : AH+pozostale(it.forma);
@@ -418,9 +428,9 @@ function evalPerson(items, osoba, amt){
     let tax;
     if(r.scale){
       const prev=cum; cum+=r.AI;
-      tax=Math.max(0, r0(pitT(cum-ulga)-pitT(prev-ulga)));
+      tax=Math.max(0, pitT(cum-ulga)-pitT(prev-ulga));
       const use=Math.min(remaining,tax); tax-=use; remaining-=use;
-      r.podatek=tax/12;
+      r.podatek=r0(tax/12); /* zaliczka zaokrąglana do pełnych zł miesięcznie */
     } else r.podatek=r.fixedTax;
     r.narece = r.podstawa-r.spol-r.zdr-r.podatek-r.ppkOs-r.K;
   });
@@ -536,12 +546,12 @@ const cls=(v,good)=>Math.abs(v)<0.005?"":((v>0)===good?"pos":"neg");
 const sg=v=>(v>0.004?"+":"")+fmt(v,2);
 
 function tableHtml(title,rows,c){
-  const T=sumOut(c.out); let h=`<h3>${title}</h3><div class="tw"><table><thead><tr><th>Współpraca</th><th>Podstawa</th><th>Składki społ.</th><th>Zdrowotna</th><th>Podatek</th><th>PPK</th><th>Na rękę</th><th>Koszt pracodawcy</th></tr></thead><tbody>`;
+  const uk=!!P.ukryjKoszt, T=sumOut(c.out); let h=`<h3>${title}</h3><div class="tw"><table><thead><tr><th>Współpraca</th><th>Podstawa</th><th>Składki społ.</th><th>Zdrowotna</th><th>Podatek</th><th>PPK</th><th>Na rękę</th>${uk?"":"<th>Koszt pracodawcy</th>"}</tr></thead><tbody>`;
   let n=0; rows.forEach((w,i)=>{ const r=c.out[i]; if(!r) return; n++;
     const nm=(FORMY.concat([["BRAK","Rozwiązana"]]).find(f=>f[0]===w.forma)||["",""])[1];
-    h+=`<tr><td>${esc(nm)} ${i+1}${c.aligned!==null&&r.podstawa===c.aligned&&w.wyr?" <small>(wyrównana)</small>":""}</td><td>${fmt(r.podstawa,2)}</td><td>${fmt(r.spol,2)}</td><td>${fmt(r.zdr,2)}</td><td>${fmt(r.podatek,2)}</td><td>${fmt(r.ppkOs,2)}</td><td class="key">${fmt(r.narece,2)}</td><td>${fmt(r.koszt,2)}</td></tr>`; });
-  if(!n) return h+`<tr><td colspan="8" style="text-align:left;color:var(--muted)">Uzupełnij formę i kwotę.</td></tr></tbody></table></div>`;
-  if(n>1) h+=`<tr class="tot"><td>Razem</td><td>${fmt(T.p,2)}</td><td>${fmt(T.s,2)}</td><td>${fmt(T.z,2)}</td><td>${fmt(T.t,2)}</td><td>${fmt(T.pp,2)}</td><td>${fmt(T.n,2)}</td><td>${fmt(T.k,2)}</td></tr>`;
+    h+=`<tr><td>${esc(nm)} ${i+1}${c.aligned!==null&&r.podstawa===c.aligned&&w.wyr?" <small>(wyrównana)</small>":""}</td><td>${fmt(r.podstawa,2)}</td><td>${fmt(r.spol,2)}</td><td>${fmt(r.zdr,2)}</td><td>${fmt(r.podatek,2)}</td><td>${fmt(r.ppkOs,2)}</td><td class="key">${fmt(r.narece,2)}</td>${uk?"":`<td>${fmt(r.koszt,2)}</td>`}</tr>`; });
+  if(!n) return h+`<tr><td colspan="${uk?7:8}" style="text-align:left;color:var(--muted)">Uzupełnij formę i kwotę.</td></tr></tbody></table></div>`;
+  if(n>1) h+=`<tr class="tot"><td>Razem</td><td>${fmt(T.p,2)}</td><td>${fmt(T.s,2)}</td><td>${fmt(T.z,2)}</td><td>${fmt(T.t,2)}</td><td>${fmt(T.pp,2)}</td><td>${fmt(T.n,2)}</td>${uk?"":`<td>${fmt(T.k,2)}</td>`}</tr>`;
   return h+`</tbody></table></div>`;
 }
 function refresh(){
@@ -553,15 +563,15 @@ function refresh(){
   const have=o.out.some(Boolean)&&d.out.some(Boolean);
   P.obecne.forEach((w,i)=>{ const e=document.querySelector(`[data-m="obecne${i}"]`); if(e) e.innerHTML=o.msgs[i].map(esc).join("<br>"); });
   P.docel.forEach((w,i)=>{ const e=document.querySelector(`[data-m="docel${i}"]`); if(e) e.innerHTML=d.msgs[i].map(esc).join("<br>"); });
-  let h=`<h2>Wynik porównania</h2>`;
+  let h=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">Wynik porównania</h2><label class="chk no-print" style="margin:0"><input type="checkbox" id="ukryjKoszt"${P.ukryjKoszt?" checked":""}> Ukryj koszt pracodawcy (ekran i wydruk)</label></div><div style="height:12px"></div>`;
   if(!have){ h+=`<p class="lead">Wybierz formę i wpisz kwotę w obu kolumnach – wynik pojawi się tutaj.</p>`; }
   else {
     const pn=A.n>0.005?dn/A.n*100:null, pk=A.k>0.005?dk/A.k*100:null;
     h+=`<div class="hero">
       <div class="kpi big"><div class="t">Zmiana „na rękę” / mies.</div><div class="v ${cls(dn,true)}">${sg(dn)} zł</div><div class="s">${fmt(A.n,2)} → <b>${fmt(B.n,2)}</b> zł${pn===null?"":` · ${pn>0?"+":""}${fmt(pn,1)}%`}</div></div>
       <div class="kpi"><div class="t">Zmiana „na rękę” / rok</div><div class="v ${cls(dn,true)}">${sg(dn*12)} zł</div><div class="s">${fmt(A.n*12,2)} → ${fmt(B.n*12,2)} zł</div></div>
-      <div class="kpi"><div class="t">Zmiana kosztu pracodawcy / mies.</div><div class="v ${cls(dk,false)}">${sg(dk)} zł</div><div class="s">${fmt(A.k,2)} → <b>${fmt(B.k,2)}</b> zł${pk===null?"":` · ${pk>0?"+":""}${fmt(pk,1)}%`}</div></div>
-      <div class="kpi"><div class="t">Zmiana kosztu pracodawcy / rok</div><div class="v ${cls(dk,false)}">${sg(dk*12)} zł</div><div class="s">${fmt(A.k*12,2)} → ${fmt(B.k*12,2)} zł</div></div></div>`;
+      ${P.ukryjKoszt?"":`<div class="kpi"><div class="t">Zmiana kosztu pracodawcy / mies.</div><div class="v ${cls(dk,false)}">${sg(dk)} zł</div><div class="s">${fmt(A.k,2)} → <b>${fmt(B.k,2)}</b> zł${pk===null?"":` · ${pk>0?"+":""}${fmt(pk,1)}%`}</div></div>
+      <div class="kpi"><div class="t">Zmiana kosztu pracodawcy / rok</div><div class="v ${cls(dk,false)}">${sg(dk*12)} zł</div><div class="s">${fmt(A.k*12,2)} → ${fmt(B.k*12,2)} zł</div></div>`}</div>`;
     if(d.aligned!==null) h+=`<div class="info">Aby zachować obecne „na rękę” (${fmt(A.n,2)} zł), docelowa kwota w tej współpracy musi wynosić <b>${fmt(d.aligned,2)} zł</b>.</div>`;
     h+=`<div style="margin-top:18px">${tableHtml("Obecnie",P.obecne,o)}</div><div style="margin-top:18px">${tableHtml("Docelowo",P.docel,d)}</div>`;
   }
@@ -696,6 +706,7 @@ document.addEventListener("change",e=>{
   const f=e.target.files[0]; e.target.value="";
   if(f) f.text().then(importuj).catch(()=>alert("Nie udało się odczytać pliku."));
 });
+document.addEventListener("change",e=>{ if(e.target.id==="ukryjKoszt"){ P.ukryjKoszt=e.target.checked; save(); refresh(); } });
 document.addEventListener("click",e=>{
   const t=e.target;
   if(t.id==="bOsExp") eksportuj();
@@ -727,8 +738,9 @@ document.addEventListener("click",e=>{
   const t=e.target;
   if(t.dataset.add){ if(P[t.dataset.add].length<MAXW){ P[t.dataset.add].push(nw()); renderLists(); refresh(); save(); } }
   else if(t.dataset.del){ P[t.dataset.del].splice(+t.dataset.i,1); renderLists(); refresh(); save(); }
+  else if(t.id==="bPdf") pobierzPdf();
   else if(t.id==="bPrintS"){ document.documentElement.classList.add("simple"); window.print(); }
-  else if(t.id==="bClr"){ if(confirm("Wyczyścić bieżące dane i stawki? Lista zapisanych osób zostanie.")){ P={imie:"",mlody:"NIE",pit2:"TAK",kupPodw:"NIE",obecne:[nw()],docel:[nw()],stawki:{}}; applyStawki(); setName(); renderLists(); renderStawki(); refresh(); save(); } }
+  else if(t.id==="bClr"){ if(confirm("Wyczyścić bieżące dane i stawki? Lista zapisanych osób zostanie.")){ P={imie:"",mlody:"NIE",pit2:"TAK",kupPodw:"NIE",obecne:[nw()],docel:[nw()],stawki:{},ukryjKoszt:P.ukryjKoszt}; applyStawki(); setName(); renderLists(); renderStawki(); refresh(); save(); } }
   else if(t.id==="bReset"){ if(confirm("Przywrócić domyślne stawki?")){ P.stawki={}; applyStawki(); renderStawki(); refresh(); save(); } }
   else if(t.id==="bEx"){ P.obecne=[Object.assign(nw(),{forma:"UOP",kwota:10000,rodzaj:"BRUTTO"})]; P.docel=[Object.assign(nw(),{forma:"B2B",kwota:12000,rodzaj:"NETTO",opod:"LINIOWY",zus:"DUZY"})]; renderLists(); refresh(); save(); }
 });
@@ -737,8 +749,65 @@ function setTheme(t){ document.documentElement.dataset.theme=t; const b=$("#bThe
 let th="light"; try{ th=localStorage.getItem(TK)||"light"; }catch(e){}
 setTheme(th);
 let prevTh=null;
-window.addEventListener("beforeprint",()=>{ prevTh=document.documentElement.dataset.theme; document.documentElement.dataset.theme="light"; });
-window.addEventListener("afterprint",()=>{ document.documentElement.classList.remove("simple"); if(prevTh) document.documentElement.dataset.theme=prevTh; });
+/* ---------- PDF bez okna drukarki ---------- */
+function nazwaPliku(){
+  const n=(P.imie||"").trim().replace(/[^\p{L}\p{N} _-]/gu,"").replace(/\s+/g,"_").slice(0,60);
+  const d=new Date(), dd=x=>String(x).padStart(2,"0");
+  return (n?n+"_":"")+"zmiana_formy_wspolpracy_"+d.getFullYear()+"-"+dd(d.getMonth()+1)+"-"+dd(d.getDate());
+}
+function loadScript(src){ return new Promise((ok,err)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>err(new Error(src)); document.head.appendChild(s); }); }
+async function loadPdfLibs(){
+  if(!window.html2canvas) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+  if(!(window.jspdf&&window.jspdf.jsPDF)) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+}
+async function pobierzPdf(){
+  const btn=$("#bPdf"), lbl=btn.textContent, root=document.documentElement, prev=root.dataset.theme;
+  const o=calcSide(P.obecne), N0=sumOut(o.out).n, ai=P.docel.findIndex(w=>w.wyr&&w.forma&&w.forma!=="BRAK");
+  const d=calcSide(P.docel,ai>=0?{index:ai,target:N0}:null);
+  if(!(o.out.some(Boolean)&&d.out.some(Boolean))){ alert("Najpierw uzupełnij obie kolumny – nie ma jeszcze wyniku do zapisania."); return; }
+  btn.disabled=true; btn.textContent="Generuję PDF…";
+  let rep=null;
+  try{
+    await loadPdfLibs();
+    root.dataset.theme="light";
+    const uk=!!P.ukryjKoszt, A=sumOut(o.out), B=sumOut(d.out), dn=B.n-A.n, dk=B.k-A.k;
+    const kpi=(t,v,s,c)=>`<div class="kpi" style="padding:10px 12px"><div class="t">${t}</div><div class="v ${c}" style="font-size:20px">${v}</div><div class="s">${s}</div></div>`;
+    const ust=`Założenia: wiek do 26 lat – ${P.mlody==="TAK"?"tak":"nie"}; PIT-2 – ${P.pit2==="TAK"?"tak":"nie"}; podwyższone koszty uzyskania – ${P.kupPodw==="TAK"?"tak":"nie"}.`;
+    rep=document.createElement("div"); rep.id="pdfRep";
+    rep.innerHTML=`<h1>Kalkulator zmiany formy współpracy</h1>
+      <div class="meta">${(P.imie||"").trim()?"<b>"+esc(P.imie.trim())+"</b> · ":""}Wygenerowano: ${esc(new Date().toLocaleDateString("pl-PL",{day:"numeric",month:"numeric",year:"numeric"}))}</div>
+      <p class="ass">${esc(ust)}</p>
+      <div class="hero" style="grid-template-columns:1fr 1fr;gap:10px">
+        ${kpi("Zmiana „na rękę” / mies.",sg(dn)+" zł",fmt(A.n,2)+" → <b>"+fmt(B.n,2)+"</b> zł",cls(dn,true))}
+        ${kpi("Zmiana „na rękę” / rok",sg(dn*12)+" zł",fmt(A.n*12,2)+" → "+fmt(B.n*12,2)+" zł",cls(dn,true))}
+        ${uk?"":kpi("Zmiana kosztu pracodawcy / mies.",sg(dk)+" zł",fmt(A.k,2)+" → <b>"+fmt(B.k,2)+"</b> zł",cls(dk,false))}
+        ${uk?"":kpi("Zmiana kosztu pracodawcy / rok",sg(dk*12)+" zł",fmt(A.k*12,2)+" → "+fmt(B.k*12,2)+" zł",cls(dk,false))}
+      </div>
+      ${d.aligned!==null?`<div class="info">Aby zachować obecne „na rękę” (${fmt(A.n,2)} zł), docelowa kwota w tej współpracy musi wynosić <b>${fmt(d.aligned,2)} zł</b>.</div>`:""}
+      <div style="margin-top:14px">${tableHtml("Obecnie",P.obecne,o)}</div><div style="margin-top:14px">${tableHtml("Docelowo",P.docel,d)}</div>
+      <div class="disc">${esc(DISCLAIMER)}</div>`;
+    document.body.appendChild(rep);
+    const cv=await html2canvas(rep,{scale:2,backgroundColor:"#ffffff",useCORS:true,logging:false});
+    const pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
+    const W=210, H=297, pw=cv.width, ph=Math.floor(cv.height*0+ (H/W)*cv.width);
+    for(let y=0,pg=0; y<cv.height; y+=ph,pg++){
+      const part=document.createElement("canvas"); part.width=pw; part.height=Math.min(ph,cv.height-y);
+      const cx=part.getContext("2d"); cx.fillStyle="#fff"; cx.fillRect(0,0,part.width,part.height); cx.drawImage(cv,0,y,pw,part.height,0,0,pw,part.height);
+      if(pg>0) pdf.addPage();
+      pdf.addImage(part.toDataURL("image/jpeg",0.92),"JPEG",0,0,W,part.height*W/pw);
+    }
+    pdf.save(nazwaPliku()+".pdf");
+  }catch(err){
+    alert("Nie udało się wygenerować PDF (potrzebny dostęp do internetu, żeby pobrać bibliotekę). Możesz użyć przycisku „Drukuj” i zapisać jako PDF.");
+  }finally{
+    if(rep) rep.remove(); root.dataset.theme=prev; btn.disabled=false; btn.textContent=lbl;
+  }
+}
+const DISCLAIMER="Zastrzeżenie: wydruk sporządzono za pomocą narzędzia do porównań i szacunków. Nie stanowi on porady prawnej, podatkowej ani finansowej, ani oferty ani zobowiązania do zawarcia umowy lub zmiany warunków współpracy. Kwoty zostały wyliczone na podstawie uproszczonych założeń (stały miesiąc przez cały rok, stawki i limity na 2026 r. wpisane w parametrach obliczeń) i mogą różnić się od rzeczywistych, m.in. ze względu na indywidualną sytuację podatkową i ubezpieczeniową, zmiany przepisów, sposób zaokrągleń i terminy rozliczeń. Przed podjęciem decyzji zalecamy weryfikację u księgowego, doradcy podatkowego lub w ZUS.";
+window.addEventListener("beforeprint",()=>{
+  window._titleBak=document.title; document.title=nazwaPliku();
+  $("#prDisc").innerHTML="<b>Wygenerowano: "+esc(new Date().toLocaleDateString("pl-PL",{day:"numeric",month:"numeric",year:"numeric"}))+".</b> "+esc(DISCLAIMER); prevTh=document.documentElement.dataset.theme; document.documentElement.dataset.theme="light"; });
+window.addEventListener("afterprint",()=>{ if(window._titleBak!==undefined) document.title=window._titleBak; document.documentElement.classList.remove("simple"); if(prevTh) document.documentElement.dataset.theme=prevTh; });
 document.addEventListener("click",e=>{ if(e.target.id==="bTheme") setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"); });
 function setName(){ const n=(P.imie||"").trim(); const i=$("#osName"); if(i&&i.value!==(P.imie||"")) i.value=P.imie||""; $("#prName").textContent=n?"Imię i nazwisko: "+n:""; }
 document.addEventListener("input",e=>{ if(e.target.id==="osName"){ P.imie=e.target.value; setName(); save(); } });
