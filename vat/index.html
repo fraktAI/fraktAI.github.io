@@ -1180,7 +1180,6 @@
     <h3>Wersja Demo</h3>
     <p>Wczytany plik JPK pochodzi z okresu:</p>
     <div class="period-badge" id="demo-period">—</div>
-    <p>W wersji demo możliwy jest import pliku JPK za <strong>dowolny miesiąc 2026</strong>. Aby odblokować obsługę wszystkich okresów, przejdź na pełną wersję aplikacji.</p>
     <br>
     <button class="demo-modal-close" onclick="closeDemoModal()">Rozumiem</button>
   </div>
@@ -1210,7 +1209,7 @@
       <div class="row">
         <div class="field">
           <label>Data weryfikacji</label>
-          <input type="date" id="date-rachunki" max="2027-01-25">
+          <input type="date" id="date-rachunki">
         </div>
         <button class="btn-primary" onclick="checkAccounts()" id="btn-rachunki">
           <span>🔍</span> Weryfikuj rachunki
@@ -1233,7 +1232,7 @@
       <div class="row">
         <div class="field">
           <label>Data weryfikacji</label>
-          <input type="date" id="date-nip" max="2027-01-25">
+          <input type="date" id="date-nip">
         </div>
         <button class="btn-primary" onclick="checkNip()" id="btn-nip">
           <span>🔍</span> Weryfikuj NIP + konto
@@ -1269,7 +1268,7 @@
         <div class="row" style="margin-top:16px;">
           <div class="field">
             <label>Data weryfikacji</label>
-            <input type="date" id="date-excel" max="2027-01-25">
+            <input type="date" id="date-excel">
           </div>
           <button class="btn-primary" onclick="checkExcel()" id="btn-excel">
             <span>🔍</span> Weryfikuj z pliku
@@ -1291,7 +1290,11 @@
         <div class="file-hint">Plik powinien być standardowym plikiem JPK_VAT wygenerowanym z systemu ERP/FK</div>
       </div>
 
-      <div id="jpk-preview" style="display:none">
+      <div class="info-note" style="margin-top:12px;">
+      🔒 <strong>Twoje dane:</strong> plik JPK jest przetwarzany w Twojej przeglądarce i nie jest nigdzie wysyłany. Po kliknięciu „Weryfikuj” do API Ministerstwa Finansów (wl-api.mf.gov.pl) trafiają tylko NIP-y dostawców i data weryfikacji. Wyniki są zapamiętywane w tej przeglądarce; na współdzielonym komputerze wyczyść je przyciskiem pod wynikami.
+    </div>
+
+    <div id="jpk-preview" style="display:none">
         <div style="margin-top:20px;">
           <div class="jpk-summary" id="jpk-summary"></div>
         </div>
@@ -1299,7 +1302,7 @@
         <div class="row" style="margin-top:16px;">
           <div class="field">
             <label>Data weryfikacji (domyślnie: data złożenia JPK)</label>
-            <input type="date" id="date-jpk" max="2027-01-25">
+            <input type="date" id="date-jpk">
           </div>
           <button class="btn-primary" onclick="checkJpk()" id="btn-jpk">
             <span>🔍</span> Weryfikuj kontrahentów z JPK
@@ -1345,23 +1348,6 @@ let excelData = [];
 let excelHeaders = [];
 let activeFilter = null; // 'found' | 'not_found' | 'error' | null
 
-// ---- Demo limits ----
-const DEMO_MAX_DATE = '2027-01-25';
-
-function isDemoDateBlocked(date) {
-  return date > DEMO_MAX_DATE;
-}
-
-function showDemoDateAlert() {
-  document.getElementById('demo-period').textContent = 'wybrany okres';
-  const modal = document.getElementById('demo-modal');
-  modal.querySelector('h3').textContent = 'Wersja Demo';
-  modal.querySelector('p').innerHTML = 'W wersji demo weryfikacja jest dostępna wyłącznie dla dat do <strong>25 stycznia 2027</strong>. Aby odblokować pełny zakres dat, przejdź na pełną wersję aplikacji.';
-  modal.querySelector('.period-badge').style.display = 'none';
-  modal.classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-
 function showTabLockedAlert() {
   const modal = document.getElementById('demo-modal');
   modal.querySelector('h3').textContent = 'Wersja Demo';
@@ -1373,15 +1359,15 @@ function showTabLockedAlert() {
 
 // ---- Helpers ----
 function getToday() {
-  return new Date().toISOString().split('T')[0];
+  const d = new Date();
+  return new Date(d - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
 }
 
 function setDefaultDates() {
   const today = getToday();
-  const clamped = today > DEMO_MAX_DATE ? DEMO_MAX_DATE : today;
-  ['date-rachunki', 'date-nip', 'date-excel', 'date-jpk'].forEach(id => {
+    ['date-rachunki', 'date-nip', 'date-excel', 'date-jpk'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.value = clamped;
+    if (el) el.value = today;
   });
 }
 
@@ -1555,6 +1541,7 @@ async function fetchBankAccounts(accounts, date) {
     try {
       const res = await fetch(url);
       const data = await res.json();
+      if (!data.result) throw new Error(data.message || 'API MF odrzuciło zapytanie');
       if (data.result && data.result.entries) {
         for (const entry of data.result.entries) {
           const val = { identifier: entry.identifier, subjects: entry.subjects || [], error: entry.error || null };
@@ -1629,6 +1616,7 @@ async function fetchNipsBatch(nips, date) {
     try {
       const res = await fetch(url);
       const data = await res.json();
+      if (!data.result) throw new Error(data.message || 'API MF odrzuciło zapytanie');
       if (data.result && data.result.entries) {
         for (const entry of data.result.entries) {
           if (entry.error) {
@@ -1667,7 +1655,6 @@ async function checkAccounts() {
   const date = document.getElementById('date-rachunki').value;
   if (!text) { alert('Wklej numery rachunków bankowych.'); return; }
   if (!date) { alert('Wybierz datę weryfikacji.'); return; }
-  if (isDemoDateBlocked(date)) { showDemoDateAlert(); return; }
 
   const accounts = parseAccounts(text);
   if (accounts.length === 0) { alert('Nie znaleziono poprawnych numerów rachunków.'); return; }
@@ -1705,7 +1692,6 @@ async function checkNip() {
   const date = document.getElementById('date-nip').value;
   if (!text) { alert('Wklej pary NIP + numer rachunku.'); return; }
   if (!date) { alert('Wybierz datę weryfikacji.'); return; }
-  if (isDemoDateBlocked(date)) { showDemoDateAlert(); return; }
 
   const pairs = text.split('\n').map(line => {
     const parts = line.trim().split(/[\s\t,;]+/);
@@ -1800,7 +1786,6 @@ async function checkExcel() {
   const colIdx = parseInt(document.getElementById('col-select').value);
   const date = document.getElementById('date-excel').value;
   if (!date) { alert('Wybierz datę weryfikacji.'); return; }
-  if (isDemoDateBlocked(date)) { showDemoDateAlert(); return; }
 
   const accounts = excelData
     .map(row => cleanAccount(String(row[colIdx] || '').trim()))
@@ -2162,17 +2147,8 @@ function parseJpkXml(xmlText) {
     defaultDate = dataWyt.match(/(\d{4}-\d{2}-\d{2})/)[1];
   }
 
-  // ---- DEMO RESTRICTION: only January and February 2026 ----
-  const rokNum    = parseInt(rok)    || 0;
-  const miesiacNum = parseInt(miesiac) || 0;
-  const isAllowed = rokNum === 2026 && miesiacNum >= 1 && miesiacNum <= 12;
-  if (!isAllowed) {
-    showDemoAlert(rok, miesiac);
-    return;
-  }
-  // ---- END DEMO RESTRICTION ----
 
-  document.getElementById('date-jpk').value = defaultDate;
+  document.getElementById('date-jpk').value = defaultDate > getToday() ? getToday() : defaultDate;
 
   // --- Zbierz kontrahentów z ZakupWiersz (zakupy — wymagają WL) ---
   // Tagi wg schematu JPK_V7M(2): <NrDostawcy>, <NazwaDostawcy>, <DowodZakupu>, <DataZakupu>
@@ -2291,7 +2267,6 @@ async function checkJpk() {
   if (!jpkContractors.length) { alert('Najpierw wczytaj plik JPK.'); return; }
   const date = document.getElementById('date-jpk').value;
   if (!date) { alert('Wybierz datę weryfikacji.'); return; }
-  if (isDemoDateBlocked(date)) { showDemoDateAlert(); return; }
 
   const btn = document.getElementById('btn-jpk');
   btn.disabled = true;
@@ -2330,6 +2305,7 @@ async function checkJpk() {
         try {
           const res = await fetch(url);
           const data = await res.json();
+          if (!data.result) throw new Error(data.message || 'API MF odrzuciło zapytanie');
           if (data.result && data.result.entries) {
             for (const entry of data.result.entries) {
               if (entry.error) {
@@ -2415,21 +2391,6 @@ document.addEventListener('DOMContentLoaded', () => {
 const MIESIAC_PL = ['', 'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
   'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
 
-function showDemoAlert(rok, miesiac) {
-  const m = parseInt(miesiac) || 0;
-  const label = (m >= 1 && m <= 12) ? `${MIESIAC_PL[m]} ${rok}` : `${miesiac}/${rok}`;
-  const modal = document.getElementById('demo-modal');
-  modal.querySelector('h3').textContent = 'Wersja Demo';
-  modal.querySelector('p').innerHTML = 'Wczytany plik JPK pochodzi z okresu:';
-  modal.querySelector('.period-badge').style.display = 'inline-block';
-  modal.querySelector('.period-badge').textContent = label;
-  modal.querySelectorAll('p')[1].innerHTML = 'W wersji demo możliwy jest import pliku JPK za <strong>dowolny miesiąc 2026</strong>. Aby odblokować obsługę wszystkich okresów, przejdź na pełną wersję aplikacji.';
-  modal.classList.add('open');
-  document.body.style.overflow = 'hidden';
-  const input = document.getElementById('jpk-input');
-  if (input) input.value = '';
-  document.getElementById('jpk-preview').style.display = 'none';
-}
 
 function closeDemoModal() {
   document.getElementById('demo-modal').classList.remove('open');
@@ -2498,6 +2459,7 @@ setDefaultDates();
       <span style="color:var(--border)">·</span>
       <a href="https://www.podatki.gov.pl/vat/biala-lista-podatnikow-vat/" target="_blank" rel="noopener">Biała Lista VAT</a>
     </div>
+    <div class="footer-disclaimer">Plik JPK nie opuszcza Twojego komputera. Strona pobiera czcionki z Google Fonts i bibliotekę z cdnjs; te serwery, podobnie jak GitHub i API MF, widzą Twój adres IP.</div>
     <div class="footer-disclaimer">Aplikacja korzysta z oficjalnego API Ministerstwa Finansów. Wyniki mają charakter informacyjny — dla celów prawnych i podatkowych zaleca się weryfikację bezpośrednio w systemie MF.</div>
   </div>
 </footer>
