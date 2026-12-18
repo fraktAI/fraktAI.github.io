@@ -1291,7 +1291,7 @@
       </div>
 
       <div class="info-note" style="margin-top:12px;">
-      🔒 <strong>Twoje dane:</strong> plik JPK jest przetwarzany w Twojej przeglądarce i nie jest nigdzie wysyłany. Po kliknięciu „Weryfikuj” do API Ministerstwa Finansów (wl-api.mf.gov.pl) trafiają tylko NIP-y dostawców i data weryfikacji. Wyniki są zapamiętywane w tej przeglądarce; na współdzielonym komputerze wyczyść je przyciskiem pod wynikami.
+      🔒 <strong>Twoje dane:</strong> plik JPK jest przetwarzany w Twojej przeglądarce i nie jest nigdzie wysyłany. Po kliknięciu „Weryfikuj” do API Ministerstwa Finansów (wykazpodatnikowvat.mf.gov.pl) trafiają tylko NIP-y dostawców i data weryfikacji. Wyniki są zapamiętywane w tej przeglądarce; na współdzielonym komputerze wyczyść je przyciskiem pod wynikami.
     </div>
 
     <div id="jpk-preview" style="display:none">
@@ -1500,7 +1500,7 @@ function cacheClearAll() {
 
 
 // ---- Concurrency pool (max N parallel requests) ----
-const BASE = 'https://wl-api.mf.gov.pl';
+const BASE = 'https://wykazpodatnikowvat.mf.gov.pl';
 const CONCURRENCY = 5;
 
 async function runPool(tasks, concurrency, onProgress) {
@@ -2455,7 +2455,7 @@ setDefaultDates();
     <div class="footer-links">
       <a onclick="openChangelog()">Changelog v1.6</a>
       <span style="color:var(--border)">·</span>
-      <a href="https://wl-api.mf.gov.pl/" target="_blank" rel="noopener">API MF</a>
+      <a href="https://wykazpodatnikowvat.mf.gov.pl/" target="_blank" rel="noopener">API MF</a>
       <span style="color:var(--border)">·</span>
       <a href="https://www.podatki.gov.pl/vat/biala-lista-podatnikow-vat/" target="_blank" rel="noopener">Biała Lista VAT</a>
     </div>
