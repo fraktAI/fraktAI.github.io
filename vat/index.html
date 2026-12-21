@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" class="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1042,6 +1042,28 @@
     line-height: 1.5;
     opacity: 0.7;
   }
+  .coffee-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 18px; border-radius: 100px;
+    background: linear-gradient(135deg, var(--accent), #00b4d8); color: #0a0e17;
+    font-family: var(--font-body); font-size: 13px; font-weight: 700;
+    text-decoration: none; transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  .coffee-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px var(--shadow); }
+  .topbar-coffee { text-decoration: none; }
+  @media (max-width: 600px) { .topbar-coffee .tb-label { display: none; } }
+  .xl-select {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 10px; border-radius: 8px; font-family: var(--font-mono); font-size: 12px;
+    margin-left: 8px; outline: none; cursor: pointer; max-width: 100%;
+  }
+  .xl-zone { padding: 16px !important; margin-top: 14px; }
+  .xl-zone .drop-icon { font-size: 24px; margin-bottom: 4px; }
+  .xl-zone h3 { font-size: 14px; }
+  .xl-map { display: none; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .xl-map .xl-row { margin-bottom: 8px; }
+  .xl-info { margin-top: 4px; font-size: 12px; font-family: var(--font-mono); color: var(--muted); }
 </style>
 </head>
 <body>
@@ -1050,6 +1072,9 @@
 
 <!-- Top bar -->
 <div class="topbar">
+  <a class="topbar-btn topbar-coffee" href="https://buycoffee.to/fraktai" target="_blank" rel="noopener" title="Postaw mi kawę">
+    <span>☕</span> <span class="tb-label">Postaw mi kawę</span>
+  </a>
   <button class="topbar-btn" onclick="openChangelog()">
     <span>📋</span> Changelog
   </button>
@@ -1067,6 +1092,28 @@
       <button class="modal-close" onclick="closeChangelogBtn()">✕</button>
     </div>
     <div class="modal-body">
+
+      <div class="changelog-version">
+        <div class="version-tag">
+          <span class="version-num">v1.7</span>
+          <span class="version-date">12/2026</span>
+          <span class="version-label label-new">Nowość</span>
+        </div>
+        <ul class="changelog-items">
+          <li>Nowy adres API Ministerstwa Finansów (<code style="font-family:var(--font-mono);font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:4px">wykazpodatnikowvat.mf.gov.pl</code>) — poprawka błędu „Failed to fetch” po wyłączeniu starego adresu <code style="font-family:var(--font-mono);font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:4px">wl-api.mf.gov.pl</code></li>
+          <li>Trzy niezależne funkcje: <strong>Rachunki bankowe</strong> (sam numer rachunku), <strong>NIP + konto</strong> (czy rachunek należy do danego NIP) oraz <strong>JPK_VAT</strong> (bez zmian)</li>
+          <li>Import z Excela lub CSV w zakładkach Rachunki bankowe i NIP + konto — plik można przeciągnąć lub wybrać, a wartości trafiają do pola tekstowego i można je jeszcze poprawić przed weryfikacją</li>
+          <li>Automatyczny wybór kolumn z rachunkami i NIP, możliwość zmiany z listy; obsługa plików bez wiersza nagłówka</li>
+          <li>Walidacja przed wysłaniem do API: NIP (10 cyfr i suma kontrolna) oraz rachunek (26 cyfr, prefiks PL i spacje są pomijane); błędne wiersze są pokazywane w wynikach z opisem przyczyny, zamiast psuć całe zapytanie</li>
+          <li>Wykrywanie rachunków zapisanych w Excelu jako liczba (notacja naukowa) wraz z podpowiedzią, aby ustawić format kolumny „Tekst”</li>
+          <li>Duplikaty są pomijane (jedno zapytanie na unikalny rachunek lub parę NIP + rachunek), a kolejność wyników odpowiada kolejności na wejściu</li>
+          <li>Rachunek zapisany ze spacjami działa także w zakładce NIP + konto</li>
+          <li>Przycisk „Postaw mi kawę” (buycoffee.to) w pasku górnym i w stopce</li>
+          <li>Domyślnie włączony jest jasny motyw; wybór trybu ciemnego jest zapamiętywany w przeglądarce</li>
+          <li>Poprawka: błąd odpowiedzi API przy sprawdzaniu NIP + konto nie wygląda już jak „rachunek nie przypisany” — pokazywany jest komunikat błędu MF</li>
+          <li>Nowe etykiety wyników NIP + konto („Rachunek należy do NIP” / „Rachunek nie przypisany do NIP”) i poprawiony opis zakładki</li>
+        </ul>
+      </div>
 
       <div class="changelog-version">
         <div class="version-tag">
@@ -1194,17 +1241,28 @@
 
   <!-- Tabs -->
   <div class="tabs">
-    <button class="tab tab-locked" onclick="showTabLockedAlert()">📋 Rachunki bankowe <span class="tab-lock-icon">🔒</span></button>
-    <button class="tab tab-locked" onclick="showTabLockedAlert()">🏢 NIP + konto <span class="tab-lock-icon">🔒</span></button>
-    <button class="tab tab-locked" onclick="showTabLockedAlert()">📊 Import Excel <span class="tab-lock-icon">🔒</span></button>
+    <button class="tab" onclick="switchTab('rachunki')">📋 Rachunki bankowe</button>
+    <button class="tab" onclick="switchTab('nip')">🏢 NIP + konto</button>
     <button class="tab active" onclick="switchTab('jpk')">🗂 JPK_VAT</button>
   </div>
 
-  <!-- Tab: rachunki bankowe (hidden in demo) -->
+  <!-- Tab: rachunki bankowe -->
   <div class="tab-panel" id="panel-rachunki">
     <div class="card">
       <div class="card-label">Numery rachunków bankowych (jeden na linię lub oddzielone przecinkami)</div>
       <textarea id="accounts-input" placeholder="Przykład:&#10;49154011272060033616200002&#10;17105000997698000014500957&#10;lub: 49154011272060033616200002, 17105000997698000014500957"></textarea>
+
+      <div class="drop-zone xl-zone" data-xl="acc">
+        <input type="file" accept=".xlsx,.xls,.csv" onchange="xlLoad(event,'acc')">
+        <div class="drop-icon">📂</div>
+        <h3>Wczytaj numery rachunków z Excela lub CSV</h3>
+        <p>Przeciągnij plik lub kliknij. Numery trafią do pola powyżej, a stamtąd je zweryfikujesz.</p>
+        <div class="file-hint">Ustaw w Excelu format kolumny „Tekst”, inaczej długie numery mogą zostać zaokrąglone.</div>
+      </div>
+      <div class="xl-map" id="xl-acc-map">
+        <div class="xl-row">Kolumna z rachunkami: <select class="xl-select" id="xl-acc-col" onchange="xlApply('acc')"></select></div>
+        <div class="xl-info" id="xl-acc-info"></div>
+      </div>
 
       <div class="row">
         <div class="field">
@@ -1229,6 +1287,19 @@
       <div class="card-label">NIP i numer rachunku (jeden zestaw na linię, oddzielone spacją lub tabulatorem)</div>
       <textarea id="nip-input" placeholder="Przykład:&#10;1111111111 49154011272060033616200002&#10;5260250274 17105000997698000014500957"></textarea>
 
+      <div class="drop-zone xl-zone" data-xl="nip">
+        <input type="file" accept=".xlsx,.xls,.csv" onchange="xlLoad(event,'nip')">
+        <div class="drop-icon">📂</div>
+        <h3>Wczytaj NIP i numery rachunków z Excela lub CSV</h3>
+        <p>Przeciągnij plik lub kliknij. Pary trafią do pola powyżej, a stamtąd je zweryfikujesz.</p>
+        <div class="file-hint">Plik powinien mieć kolumnę z NIP i kolumnę z numerem rachunku. Ustaw w Excelu format kolumny z rachunkiem na „Tekst”.</div>
+      </div>
+      <div class="xl-map" id="xl-nip-map">
+        <div class="xl-row">Kolumna z NIP: <select class="xl-select" id="xl-nip-nipcol" onchange="xlApply('nip')"></select></div>
+        <div class="xl-row">Kolumna z rachunkiem: <select class="xl-select" id="xl-nip-acccol" onchange="xlApply('nip')"></select></div>
+        <div class="xl-info" id="xl-nip-info"></div>
+      </div>
+
       <div class="row">
         <div class="field">
           <label>Data weryfikacji</label>
@@ -1241,39 +1312,7 @@
 
       <div class="info-note">
         <span>ℹ️</span>
-        <span>Wynik wskaże czy rachunek jest przypisany do podatnika o podanym NIP i czy podmiot jest czynnym podatnikiem VAT.</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Tab: Excel -->
-  <div class="tab-panel" id="panel-excel">
-    <div class="card">
-      <div class="drop-zone" id="drop-zone">
-        <input type="file" accept=".xlsx,.xls,.csv" id="excel-input" onchange="handleFile(event)">
-        <div class="drop-icon">📂</div>
-        <h3>Przeciągnij plik lub kliknij, aby wybrać</h3>
-        <p>Obsługiwane formaty: .xlsx, .xls, .csv</p>
-        <div class="file-hint">Plik powinien zawierać kolumnę z numerami rachunków bankowych</div>
-      </div>
-
-      <div id="excel-preview" style="display:none">
-        <div class="card-label" style="margin-top:16px;">Podgląd wczytanych danych</div>
-        <div class="preview-box" id="preview-content"></div>
-        <div style="margin-top: 12px; font-size: 13px; color: var(--muted);">
-          Wybierz kolumnę zawierającą numery rachunków:
-          <select id="col-select" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:8px;font-family:var(--font-mono);font-size:12px;margin-left:8px;outline:none;cursor:pointer;"></select>
-        </div>
-
-        <div class="row" style="margin-top:16px;">
-          <div class="field">
-            <label>Data weryfikacji</label>
-            <input type="date" id="date-excel">
-          </div>
-          <button class="btn-primary" onclick="checkExcel()" id="btn-excel">
-            <span>🔍</span> Weryfikuj z pliku
-          </button>
-        </div>
+        <span>Wynik wskaże, czy rachunek jest przypisany do podatnika o podanym NIP na wybraną datę. NIP musi mieć poprawną sumę kontrolną, a rachunek 26 cyfr (spacje i prefiks PL są pomijane).</span>
       </div>
     </div>
   </div>
@@ -1351,7 +1390,7 @@ let activeFilter = null; // 'found' | 'not_found' | 'error' | null
 function showTabLockedAlert() {
   const modal = document.getElementById('demo-modal');
   modal.querySelector('h3').textContent = 'Wersja Demo';
-  modal.querySelector('p').innerHTML = 'Ta funkcja jest dostępna wyłącznie w pełnej wersji aplikacji. W wersji demo aktywna jest tylko weryfikacja przez <strong>import pliku JPK_VAT</strong>.';
+  modal.querySelector('p').innerHTML = 'Ta funkcja jest dostępna wyłącznie w pełnej wersji aplikacji. W wersji demo aktywne są tylko: weryfikacja przez <strong>import pliku JPK_VAT</strong> oraz <strong>import Excela z numerami rachunków</strong>.';
   modal.querySelector('.period-badge').style.display = 'none';
   modal.classList.add('open');
   document.body.style.overflow = 'hidden';
@@ -1365,7 +1404,7 @@ function getToday() {
 
 function setDefaultDates() {
   const today = getToday();
-    ['date-rachunki', 'date-nip', 'date-excel', 'date-jpk'].forEach(id => {
+    ['date-rachunki', 'date-nip', 'date-jpk'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = today;
   });
@@ -1392,7 +1431,7 @@ function formatAccount(acc) {
 
 function switchTab(name) {
   document.querySelectorAll('.tab').forEach((t, i) => {
-    const panels = ['rachunki', 'nip', 'excel', 'jpk'];
+    const panels = ['rachunki', 'nip', 'jpk'];
     t.classList.toggle('active', panels[i] === name);
   });
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
@@ -1576,6 +1615,9 @@ async function fetchNipCheck(nip, account, date) {
   try {
     const res = await fetch(url);
     const data = await res.json();
+    if (!data.result) {
+      return { nip, account, result: null, error: data.message || ('Błąd API MF' + (data.code ? ' (' + data.code + ')' : '')) };
+    }
     const val = { nip, account, result: data.result, error: null };
     cacheSet('nipcheck', cacheId, date, val);
     return val;
@@ -1650,30 +1692,73 @@ async function fetchNipsBatch(nips, date) {
 }
 
 // ---- Tab: Rachunki ----
+// ---- Normalizacja i walidacja ----
+function normalizeAccount(v) {
+  let t = String(v == null ? '' : v).replace(/[\s\u00a0\-]/g, '').toUpperCase();
+  if (t.startsWith('PL')) t = t.slice(2);
+  return t;
+}
+function isValidAccount(t) { return /^\d{26}$/.test(t); }
+function looksSciNotation(v) { return /^\d+([.,]\d+)?E[+\-]?\d+$/i.test(String(v).replace(/\s/g, '')); }
+function normalizeNip(v) { return normalizeAccount(v); }
+function isValidNip(t) {
+  if (!/^\d{10}$/.test(t)) return false;
+  const w = [6, 5, 7, 2, 3, 4, 5, 6, 7];
+  const sum = w.reduce((a, x, i) => a + x * Number(t[i]), 0) % 11;
+  return sum !== 10 && sum === Number(t[9]);
+}
+function cellText(row, idx) { return String(row[idx] == null ? '' : row[idx]).trim(); }
+
+// Zwraca opis problemu albo '' gdy wartość jest poprawna
+function accountProblem(raw) {
+  if (isValidAccount(normalizeAccount(raw))) return '';
+  return looksSciNotation(raw)
+    ? 'Rachunek zapisany w Excelu jako liczba (notacja naukowa), cyfry zostały utracone. Ustaw format kolumny „Tekst” i wpisz numery ponownie.'
+    : 'Nieprawidłowy format rachunku (wymagane 26 cyfr, opcjonalnie z prefiksem PL).';
+}
+function nipProblem(raw) {
+  return isValidNip(normalizeNip(raw)) ? '' : 'Nieprawidłowy NIP (wymagane 10 cyfr i poprawna suma kontrolna).';
+}
+
+// ---- Tab: Rachunki bankowe ----
 async function checkAccounts() {
   const text = document.getElementById('accounts-input').value.trim();
   const date = document.getElementById('date-rachunki').value;
-  if (!text) { alert('Wklej numery rachunków bankowych.'); return; }
+  if (!text) { alert('Wklej numery rachunków bankowych lub wczytaj plik.'); return; }
   if (!date) { alert('Wybierz datę weryfikacji.'); return; }
 
-  const accounts = parseAccounts(text);
-  if (accounts.length === 0) { alert('Nie znaleziono poprawnych numerów rachunków.'); return; }
+  const entries = text.split(/[\n,;]+/).map(t => t.trim()).filter(Boolean).map(raw => ({
+    raw, acc: normalizeAccount(raw), problem: accountProblem(raw)
+  }));
+  if (entries.length === 0) { alert('Nie znaleziono numerów rachunków.'); return; }
+
+  // Kolejność jak na wejściu; duplikaty poprawnych rachunków pomijamy
+  const seen = new Set();
+  const unique = [];
+  const accounts = [];
+  entries.forEach(e => {
+    if (e.problem) { unique.push(e); return; }
+    if (seen.has(e.acc)) return;
+    seen.add(e.acc); unique.push(e); accounts.push(e.acc);
+  });
+  const dupes = entries.length - unique.length;
 
   const btn = document.getElementById('btn-rachunki');
   btn.disabled = true;
   showProgress(true);
-  setProgress(10, `Weryfikuję ${accounts.length} rachunków...`);
+  setProgress(10, `Weryfikuję ${accounts.length} rachunków${dupes ? ` (pominięto ${dupes} duplikatów)` : ''}...`);
 
   try {
-    const raw = await fetchBankAccounts(accounts, date);
+    const fetched = accounts.length ? await fetchBankAccounts(accounts, date) : {};
     setProgress(90, 'Przetwarzam wyniki...');
 
-    allResults = accounts.map(acc => {
-      const r = raw[acc] || raw[acc.replace(/\s/g, '')];
-      if (!r) return { type: 'account', account: acc, status: 'not_found', subjects: [] };
-      if (r.error) return { type: 'account', account: acc, status: 'error', error: r.error, subjects: [] };
-      if (r.subjects && r.subjects.length > 0) return { type: 'account', account: acc, status: 'found', subjects: r.subjects };
-      return { type: 'account', account: acc, status: 'not_found', subjects: [] };
+    allResults = unique.map(e => {
+      if (e.problem) return { type: 'account', account: e.raw, status: 'error', error: { message: e.problem }, subjects: [] };
+      const r = fetched[e.acc];
+      if (!r) return { type: 'account', account: e.acc, status: 'not_found', subjects: [] };
+      if (r.error) return { type: 'account', account: e.acc, status: 'error', error: r.error, subjects: [] };
+      if (r.subjects && r.subjects.length > 0) return { type: 'account', account: e.acc, status: 'found', subjects: r.subjects };
+      return { type: 'account', account: e.acc, status: 'not_found', subjects: [] };
     });
 
     setProgress(100, 'Gotowe!');
@@ -1686,77 +1771,124 @@ async function checkAccounts() {
   }
 }
 
-// ---- Tab: NIP ----
+// ---- Tab: NIP + konto ----
 async function checkNip() {
   const text = document.getElementById('nip-input').value.trim();
   const date = document.getElementById('date-nip').value;
-  if (!text) { alert('Wklej pary NIP + numer rachunku.'); return; }
+  if (!text) { alert('Wklej pary NIP + numer rachunku lub wczytaj plik.'); return; }
   if (!date) { alert('Wybierz datę weryfikacji.'); return; }
 
-  const pairs = text.split('\n').map(line => {
-    const parts = line.trim().split(/[\s\t,;]+/);
-    return parts.length >= 2 ? { nip: parts[0].replace(/\D/g,''), account: cleanAccount(parts[1]) } : null;
-  }).filter(Boolean);
+  const entries = text.split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+    const parts = line.split(/[\s,;]+/).filter(Boolean);
+    const rawNip = parts[0] || '';
+    const rawAcc = parts.slice(1).join('');   // rachunek ze spacjami też zadziała
+    const problems = [];
+    if (!rawAcc) problems.push('Brak NIP lub numeru rachunku w wierszu.');
+    else { problems.push(nipProblem(rawNip)); problems.push(accountProblem(rawAcc)); }
+    return { rawNip, rawAcc, nip: normalizeNip(rawNip), acc: normalizeAccount(rawAcc), problem: problems.filter(Boolean).join(' ') };
+  });
+  if (entries.length === 0) { alert('Nie znaleziono par NIP + numer rachunku.'); return; }
 
-  if (pairs.length === 0) { alert('Nie znaleziono poprawnych par NIP + numer rachunku.'); return; }
+  const results = [];
+  const tasks = [];
+  const seen = new Set();
+  let dupes = 0;
+  entries.forEach(e => {
+    if (e.problem) {
+      results.push({ type: 'nip_check', account: e.rawAcc || '—', nip: e.rawNip, status: 'error', accountAssigned: null, error: e.problem });
+      return;
+    }
+    const key = e.nip + '_' + e.acc;
+    if (seen.has(key)) { dupes++; return; }
+    seen.add(key);
+    const slot = {};
+    results.push(slot);
+    tasks.push(async () => {
+      const r = await fetchNipCheck(e.nip, e.acc, date);
+      Object.assign(slot, {
+        type: 'nip_check',
+        account: e.acc,
+        nip: e.nip,
+        status: r.error ? 'error' : (r.result && r.result.accountAssigned === 'TAK') ? 'found' : 'not_found',
+        accountAssigned: r.result ? r.result.accountAssigned : null,
+        error: r.error
+      });
+    });
+  });
 
   const btn = document.getElementById('btn-nip');
   btn.disabled = true;
   showProgress(true);
+  setProgress(5, `Sprawdzam ${tasks.length} par NIP + rachunek${dupes ? ` (pominięto ${dupes} duplikatów)` : ''}...`);
 
-  allResults = new Array(pairs.length);
-  let done = 0;
-
-  const tasks = pairs.map((pair, i) => async () => {
-    const r = await fetchNipCheck(pair.nip, pair.account, date);
-    done++;
-    setProgress(Math.round((done / pairs.length) * 92) + 4, `Sprawdzam ${done} z ${pairs.length}...`);
-    return {
-      type: 'nip_check',
-      account: pair.account,
-      nip: pair.nip,
-      status: r.error ? 'error' : (r.result && r.result.accountAssigned === 'TAK') ? 'found' : 'not_found',
-      accountAssigned: r.result ? r.result.accountAssigned : null,
-      error: r.error
-    };
-  });
-
-  allResults = await runPool(tasks, CONCURRENCY);
-
-  setProgress(100, 'Gotowe!');
-  renderResults();
-  btn.disabled = false;
-  setTimeout(() => showProgress(false), 800);
+  try {
+    await runPool(tasks, CONCURRENCY, (d, t) =>
+      setProgress(Math.round((d / t) * 90) + 5, `Sprawdzam ${d} z ${t}...`));
+    allResults = results;
+    setProgress(100, 'Gotowe!');
+    renderResults();
+  } catch(e) {
+    alert('Błąd: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => showProgress(false), 800);
+  }
 }
 
-// ---- Tab: Excel ----
-function handleFile(event) {
-  const file = event.target.files[0];
-  if (!file) return;
+// ---- Wczytywanie Excela / CSV do pól tekstowych ----
+const xl = { acc: null, nip: null };
 
+function xlParse(buffer) {
+  const wb = XLSX.read(buffer, { type: 'array' });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+  if (!rows.length) return null;
+  const width = rows.reduce((m, r) => Math.max(m, r.length), 0);
+  // Jeśli pierwszy wiersz zawiera już rachunek lub NIP, plik nie ma nagłówka
+  const noHeader = rows[0].some(c => isValidAccount(normalizeAccount(c)) || isValidNip(normalizeNip(c)));
+  const headers = Array.from({ length: width }, (_, i) =>
+    (noHeader ? '' : String(rows[0][i] || '').trim()) || `Kolumna ${i + 1}`);
+  const data = (noHeader ? rows : rows.slice(1)).filter(r => r.some(c => String(c).trim()));
+  return { headers, data, width };
+}
+
+// Kolumna z największą liczbą wartości spełniających test (pomija kolumnę exclude)
+function xlBestCol(st, test, exclude) {
+  let best = -1, bestCount = -1;
+  for (let c = 0; c < st.width; c++) {
+    if (c === exclude) continue;
+    const cnt = st.data.reduce((n, r) => n + (test(cellText(r, c)) ? 1 : 0), 0);
+    if (cnt > bestCount) { bestCount = cnt; best = c; }
+  }
+  return best < 0 ? 0 : best;
+}
+
+function xlLoadFile(file, mode) {
   const reader = new FileReader();
   reader.onload = function(e) {
     try {
-      const wb = XLSX.read(e.target.result, { type: 'array' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      const parsed = xlParse(e.target.result);
+      if (!parsed || !parsed.data.length) { alert('Plik jest pusty lub zawiera tylko nagłówek.'); return; }
+      const st = Object.assign({ name: file.name }, parsed);
+      xl[mode] = st;
+      const opts = st.headers.map((h, i) => `<option value="${i}">${escHtml(h)}</option>`).join('');
+      const isAcc = v => isValidAccount(normalizeAccount(v));
+      const isNip = v => isValidNip(normalizeNip(v));
 
-      if (rows.length < 2) { alert('Plik jest pusty lub zawiera tylko nagłówek.'); return; }
-
-      excelHeaders = (rows[0] || []).map((h, i) => h || `Kolumna ${i+1}`);
-      excelData = rows.slice(1).filter(r => r.some(c => c));
-
-      // Populate column selector
-      const sel = document.getElementById('col-select');
-      sel.innerHTML = excelHeaders.map((h, i) => `<option value="${i}">${h}</option>`).join('');
-
-      // Show preview
-      const preview = document.getElementById('preview-content');
-      preview.innerHTML = excelData.slice(0, 8).map(row =>
-        '<div>' + (row || []).join(' | ') + '</div>'
-      ).join('') + (excelData.length > 8 ? `<div style="color:var(--muted)">... i ${excelData.length - 8} więcej wierszy</div>` : '');
-
-      document.getElementById('excel-preview').style.display = 'block';
+      if (mode === 'acc') {
+        const sel = document.getElementById('xl-acc-col');
+        sel.innerHTML = opts;
+        sel.value = String(xlBestCol(st, isAcc, -1));
+      } else {
+        const accSel = document.getElementById('xl-nip-acccol');
+        const nipSel = document.getElementById('xl-nip-nipcol');
+        accSel.innerHTML = opts; nipSel.innerHTML = opts;
+        const accBest = xlBestCol(st, isAcc, -1);
+        accSel.value = String(accBest);
+        nipSel.value = String(xlBestCol(st, isNip, accBest));
+      }
+      document.getElementById('xl-' + mode + '-map').style.display = 'block';
+      xlApply(mode);
     } catch(err) {
       alert('Błąd wczytywania pliku: ' + err.message);
     }
@@ -1764,61 +1896,62 @@ function handleFile(event) {
   reader.readAsArrayBuffer(file);
 }
 
-// Drag & drop
-const dz = document.getElementById('drop-zone');
-dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
-dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
-dz.addEventListener('drop', e => {
-  e.preventDefault();
-  dz.classList.remove('drag-over');
-  const file = e.dataTransfer.files[0];
-  if (file) {
-    const input = document.getElementById('excel-input');
-    const dt = new DataTransfer();
-    dt.items.add(file);
-    input.files = dt.files;
-    handleFile({ target: { files: [file] } });
-  }
-});
-
-async function checkExcel() {
-  if (!excelData.length) { alert('Najpierw wczytaj plik.'); return; }
-  const colIdx = parseInt(document.getElementById('col-select').value);
-  const date = document.getElementById('date-excel').value;
-  if (!date) { alert('Wybierz datę weryfikacji.'); return; }
-
-  const accounts = excelData
-    .map(row => cleanAccount(String(row[colIdx] || '').trim()))
-    .filter(a => a.length >= 10);
-
-  if (accounts.length === 0) { alert('Nie znaleziono rachunków w wybranej kolumnie.'); return; }
-
-  const btn = document.getElementById('btn-excel');
-  btn.disabled = true;
-  showProgress(true);
-  setProgress(10, `Weryfikuję ${accounts.length} rachunków z pliku...`);
-
-  try {
-    const raw = await fetchBankAccounts(accounts, date);
-    setProgress(90, 'Przetwarzam wyniki...');
-
-    allResults = accounts.map(acc => {
-      const r = raw[acc];
-      if (!r) return { type: 'account', account: acc, status: 'not_found', subjects: [] };
-      if (r.error) return { type: 'account', account: acc, status: 'error', error: r.error, subjects: [] };
-      if (r.subjects && r.subjects.length > 0) return { type: 'account', account: acc, status: 'found', subjects: r.subjects };
-      return { type: 'account', account: acc, status: 'not_found', subjects: [] };
-    });
-
-    setProgress(100, 'Gotowe!');
-    renderResults();
-  } catch(e) {
-    alert('Błąd: ' + e.message);
-  } finally {
-    btn.disabled = false;
-    setTimeout(() => showProgress(false), 800);
-  }
+function xlLoad(event, mode) {
+  const file = event.target.files[0];
+  if (file) xlLoadFile(file, mode);
+  event.target.value = '';   // pozwala wczytać ten sam plik ponownie
 }
+
+// Wstawia wartości z wybranych kolumn do pola tekstowego zakładki
+function xlApply(mode) {
+  const st = xl[mode];
+  if (!st) return;
+  const compact = v => String(v).replace(/[\s\u00a0]/g, '').replace(/[,;]/g, '.');
+  const accTok = raw => isValidAccount(normalizeAccount(raw)) ? normalizeAccount(raw) : compact(raw);
+  const nipTok = raw => isValidNip(normalizeNip(raw)) ? normalizeNip(raw) : compact(raw);
+  const lines = [];
+  let valid = 0, invalid = 0;
+
+  if (mode === 'acc') {
+    const idx = parseInt(document.getElementById('xl-acc-col').value);
+    st.data.forEach(row => {
+      const raw = cellText(row, idx);
+      if (!raw) return;
+      if (accountProblem(raw)) invalid++; else valid++;
+      lines.push(accTok(raw));
+    });
+    document.getElementById('accounts-input').value = lines.join('\n');
+  } else {
+    const nipIdx = parseInt(document.getElementById('xl-nip-nipcol').value);
+    const accIdx = parseInt(document.getElementById('xl-nip-acccol').value);
+    st.data.forEach(row => {
+      const rawNip = cellText(row, nipIdx), rawAcc = cellText(row, accIdx);
+      if (!rawNip && !rawAcc) return;
+      if (rawNip && rawAcc && !nipProblem(rawNip) && !accountProblem(rawAcc)) valid++; else invalid++;
+      lines.push((rawNip ? nipTok(rawNip) : 'BRAK') + '\t' + (rawAcc ? accTok(rawAcc) : 'BRAK'));
+    });
+    document.getElementById('nip-input').value = lines.join('\n');
+  }
+
+  const same = mode === 'nip' && document.getElementById('xl-nip-nipcol').value === document.getElementById('xl-nip-acccol').value;
+  document.getElementById('xl-' + mode + '-info').textContent = same
+    ? 'Kolumna z NIP musi być inna niż kolumna z rachunkiem.'
+    : `Wczytano ${lines.length} wierszy z pliku „${st.name}”: poprawnych ${valid}` +
+      (invalid ? `, niepoprawnych ${invalid}` : '') + '. Możesz je jeszcze poprawić w polu powyżej.';
+}
+
+// Przeciąganie plików na strefy wczytywania
+document.querySelectorAll('.xl-zone').forEach(zone => {
+  const mode = zone.dataset.xl;
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) xlLoadFile(file, mode);
+  });
+});
 
 // ---- Cache bar UI ----
 function renderCacheBar() {
@@ -1938,6 +2071,10 @@ function renderList(results) {
       if (r.status === 'found')     badge = '<span class="result-badge badge-found">✓ Czynny podatnik VAT</span>';
       else if (r.status === 'not_found') badge = `<span class="result-badge badge-not-found">✗ ${r.vatStatus || 'Nie znaleziono'}</span>`;
       else badge = '<span class="result-badge badge-error">⚠ Błąd API</span>';
+    } else if (r.type === 'nip_check') {
+      if (r.status === 'found') badge = '<span class="result-badge badge-found">✓ Rachunek należy do NIP</span>';
+      else if (r.status === 'not_found') badge = '<span class="result-badge badge-not-found">✗ Rachunek nie przypisany do NIP</span>';
+      else badge = '<span class="result-badge badge-error">⚠ Błąd</span>';
     } else {
       if (r.status === 'found') badge = '<span class="result-badge badge-found">✓ Na białej liście</span>';
       else if (r.status === 'not_found') badge = '<span class="result-badge badge-not-found">✗ Brak na liście</span>';
@@ -2442,18 +2579,20 @@ document.addEventListener('keydown', e => {
 // ---- Init ----
 setDefaultDates();
 
-// Restore saved theme
+// Domyślnie tryb jasny; ciemny tylko jeśli użytkownik wybrał go wcześniej
 (function() {
-  const saved = localStorage.getItem('bialalistavat-theme');
-  if (saved === 'light') applyTheme('light');
+  let saved = null;
+  try { saved = localStorage.getItem('bialalistavat-theme'); } catch(e) {}
+  applyTheme(saved === 'dark' ? 'dark' : 'light');
 })();
 </script>
 
 <footer class="footer">
   <div class="footer-inner">
     <div class="footer-copy">© <strong>Dawid Frączek</strong> · Biała Lista VAT Weryfikator · 2026</div>
+    <a class="coffee-btn" href="https://buycoffee.to/fraktai" target="_blank" rel="noopener">☕ Postaw mi kawę</a>
     <div class="footer-links">
-      <a onclick="openChangelog()">Changelog v1.6</a>
+      <a onclick="openChangelog()">Changelog v1.7</a>
       <span style="color:var(--border)">·</span>
       <a href="https://wykazpodatnikowvat.mf.gov.pl/" target="_blank" rel="noopener">API MF</a>
       <span style="color:var(--border)">·</span>
